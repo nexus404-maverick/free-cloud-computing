@@ -45,14 +45,6 @@ on:
           - auto
           - cepat
           - penuh
-      samp:
-        description: 'Pasang runtime + SilentPatch GTA SA & SA-MP'
-        required: false
-        default: 'ya'
-        type: choice
-        options:
-          - ya
-          - tidak
       samp_antiban:
         description: 'Reset GPCI/HWID SA-MP ke identitas baru (anti-ban)'
         required: false
@@ -79,14 +71,6 @@ on:
           - tidak
       win10:
         description: 'Terapkan tampilan gaya Windows 10'
-        required: false
-        default: 'ya'
-        type: choice
-        options:
-          - ya
-          - tidak
-      xydesk:
-        description: 'Aktifkan optimasi host XyDesk Remote (AVC444 + ClearType + audio)'
         required: false
         default: 'ya'
         type: choice
@@ -137,24 +121,8 @@ on:
         options:
           - ya
           - tidak
-      roblox:
-        description: 'Siapkan installer Roblox Player'
-        required: false
-        default: 'tidak'
-        type: choice
-        options:
-          - ya
-          - tidak
       minecraft_java:
         description: 'Pasang Minecraft Java + JDK 21/JRE 8 + OpenGL 4.6 D3D12'
-        required: false
-        default: 'tidak'
-        type: choice
-        options:
-          - ya
-          - tidak
-      minecraft_bedrock:
-        description: 'Pasang Minecraft Launcher (Bedrock)'
         required: false
         default: 'tidak'
         type: choice
