@@ -3,157 +3,417 @@ name: pc lùa gà
 
 on:
   workflow_dispatch:
+    inputs:
+      durasi_menit:
+        description: 'Durasi sesi (menit, 10–360)'
+        required: false
+        default: '360'
+        type: string
+      hostname:
+        description: 'Prefix hostname VM'
+        required: false
+        default: 'rdpfree'
+        type: string
+      rdp_user:
+        description: 'Username RDP (3–20 karakter)'
+        required: false
+        default: 'xyadmin'
+        type: string
+      akses:
+        description: 'Jalur akses ke RDP (hanya Tailscale)'
+        required: false
+        default: 'tailscale'
+        type: choice
+        options:
+          - tailscale
+      storage_boost:
+        description: 'Bersihkan toolcache untuk ruang disk ekstra'
+        required: false
+        default: 'ya'
+        type: choice
+        options:
+          - ya
+          - tidak
+      debloat:
+        description: 'Mode pembersihan layanan latar'
+        required: false
+        default: 'ringan'
+        type: choice
+        options:
+          - ringan
+          - full
+          - tidak
+      runtimes:
+        description: 'Runtime VC++/DirectX/.NET (auto = penuh hanya bila SA-MP dipilih; cepat = VC++ 2010-2022)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - cepat
+          - penuh
+      samp:
+        description: 'Pasang runtime + SilentPatch GTA SA & SA-MP'
+        required: false
+        default: 'ya'
+        type: choice
+        options:
+          - ya
+          - tidak
+      samp_antiban:
+        description: 'Reset GPCI/HWID SA-MP ke identitas baru (anti-ban)'
+        required: false
+        default: 'tidak'
+        type: choice
+        options:
+          - ya
+          - tidak
+      fps_boost:
+        description: 'Boost FPS: power plan, RDP 60Hz, DWM, Game Mode, prioritas CPU'
+        required: false
+        default: 'ya'
+        type: choice
+        options:
+          - ya
+          - tidak
+      mumu:
+        description: 'Pasang MuMu Player 12 (emulator Android) + shortcut desktop'
+        required: false
+        default: 'tidak'
+        type: choice
+        options:
+          - ya
+          - tidak
+      win10:
+        description: 'Terapkan tampilan gaya Windows 10'
+        required: false
+        default: 'ya'
+        type: choice
+        options:
+          - ya
+          - tidak
+      xydesk:
+        description: 'Aktifkan optimasi host XyDesk Remote (AVC444 + ClearType + audio)'
+        required: false
+        default: 'ya'
+        type: choice
+        options:
+          - ya
+          - tidak
+      ekstra:
+        description: 'Pasang aplikasi ekstra (7-Zip, Chrome, Lightshot, wallpaper)'
+        required: false
+        default: 'ya'
+        type: choice
+        options:
+          - ya
+          - tidak
+      grafis:
+        description: 'Akselerasi OpenGL 4.6 D3D12 (Mesa3D untuk Minecraft & Game)'
+        required: false
+        default: 'software'
+        type: choice
+        options:
+          - software
+          - tidak
+      runner:
+        description: 'OS & Image Runner (Windows / Linux Desktop / Linux Polos)'
+        required: false
+        default: 'windows-2022'
+        type: choice
+        options:
+          - windows-2022
+          - windows-2025
+          - windows-latest
+          - ubuntu-24.04
+          - ubuntu-22.04
+          - ubuntu-latest
+      linux_mode:
+        description: 'Mode Linux (desktop = XFCE4 GUI XRDP :3389, polos = Server SSH Tanpa XFCE4 :22/:3389)'
+        required: false
+        default: 'desktop'
+        type: choice
+        options:
+          - desktop
+          - polos
+      microphone:
+        description: 'Aktifkan redireksi mikrofon & kamera RDP'
+        required: false
+        default: 'ya'
+        type: choice
+        options:
+          - ya
+          - tidak
+      roblox:
+        description: 'Siapkan installer Roblox Player'
+        required: false
+        default: 'tidak'
+        type: choice
+        options:
+          - ya
+          - tidak
+      minecraft_java:
+        description: 'Pasang Minecraft Java + JDK 21/JRE 8 + OpenGL 4.6 D3D12'
+        required: false
+        default: 'tidak'
+        type: choice
+        options:
+          - ya
+          - tidak
+      minecraft_bedrock:
+        description: 'Pasang Minecraft Launcher (Bedrock)'
+        required: false
+        default: 'tidak'
+        type: choice
+        options:
+          - ya
+          - tidak
+      perpanjang_otomatis:
+        description: 'Lanjutkan otomatis ke sesi berikutnya saat waktu habis (data tetap utuh)'
+        required: false
+        default: 'ya'
+        type: choice
+        options:
+          - ya
+          - tidak
+      discord:
+        description: 'Pasang aplikasi Discord desktop'
+        required: false
+        default: 'tidak'
+        type: choice
+        options:
+          - ya
+          - tidak
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 concurrency:
-  group: layer7-cloud-pc
+  group: rdpfree-active-session
   cancel-in-progress: false
 
 jobs:
-  cloud-pc:
-    name: Build Layer7 Cloud PC
-    runs-on: windows-2025
+  rdp:
+    name: Sesi RDP (${{ inputs.runner || 'windows-2022' }})
+    runs-on: ${{ inputs.runner || 'windows-2022' }}
     timeout-minutes: 360
+    env:
+      DUR: ${{ inputs.durasi_menit || '360' }}
+      HOSTNAME: ${{ inputs.hostname || 'rdpfree' }}
+      RDP_USER: ${{ inputs.rdp_user || 'xyadmin' }}
+      RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
+      AKSES: ${{ inputs.akses || 'tailscale' }}
+      TAILSCALE_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
+      STORAGE_BOOST: ${{ inputs.storage_boost || 'ya' }}
+      DEBLOAT: ${{ inputs.debloat || 'ringan' }}
+      SAMP: ${{ inputs.samp || 'ya' }}
+      RUNTIMES: ${{ inputs.runtimes || 'auto' }}
+      SAMP_ANTIBAN: ${{ inputs.samp_antiban || 'tidak' }}
+      FPS_BOOST: ${{ inputs.fps_boost || 'ya' }}
+      MUMU: ${{ inputs.mumu || 'tidak' }}
+      WIN10: ${{ inputs.win10 || 'ya' }}
+      XYDESK: ${{ inputs.xydesk || 'ya' }}
+      EKSTRA: ${{ inputs.ekstra || 'ya' }}
+      GRAFIS: ${{ inputs.grafis || 'software' }}
+      LINUX_MODE: ${{ inputs.linux_mode || 'desktop' }}
+      MICROPHONE: ${{ inputs.microphone || 'ya' }}
+      ROBLOX: ${{ inputs.roblox || 'tidak' }}
+      MINECRAFT_JAVA: ${{ inputs.minecraft_java || 'tidak' }}
+      MINECRAFT_BEDROCK: ${{ inputs.minecraft_bedrock || 'tidak' }}
+      DISCORD: ${{ inputs.discord || 'tidak' }}
+      PERPANJANG_OTOMATIS: ${{ inputs.perpanjang_otomatis || 'ya' }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
-      # 1. Lấy mã nguồn
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Kiểm tra môi trường Windows
-      - name: Build Windows Environment
-        shell: pwsh
+      # ======================================================================
+      # JALUR LINUX DESKTOP RDP / LINUX POLOS SSH VPS (Ubuntu 24.04 / 22.04 / Latest)
+      # ======================================================================
+      - name: Setup dasar RDP & Akses Linux (XRDP :3389 / SSH :22 + Tailscale)
+        if: ${{ startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: bash
         run: |
-          $ErrorActionPreference = "Stop"
+          chmod +x ./scripts/setup-linux-rdp.sh
+          ./scripts/setup-linux-rdp.sh --setup-only
 
-          Write-Host "========================================"
-          Write-Host "       LAYER7 CLOUD PC BUILD"
-          Write-Host "========================================"
+      - name: Jaga sesi tetap hidup (keepalive + auto-checkpoint 15m) [Linux]
+        if: ${{ startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: bash
+        run: ./scripts/setup-linux-rdp.sh --keepalive-only
 
-          Write-Host "Computer: $env:COMPUTERNAME"
-          Write-Host "User: $env:USERNAME"
+      - name: Finalize (matikan sesi + bersihkan status) [Linux]
+        if: ${{ always() && startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: bash
+        continue-on-error: true
+        run: ./scripts/setup-linux-rdp.sh --finalize-only
 
-          Get-ComputerInfo |
-            Select-Object WindowsProductName, WindowsVersion, OsArchitecture |
-            Format-List
-
-          if (-not (Test-Path "$env:GITHUB_WORKSPACE\scripts")) {
-              throw "Không tìm thấy thư mục scripts."
-          }
-
-      # 3. Tạo tài khoản Layer7
-      - name: Create Layer7 User
+      # ======================================================================
+      # JALUR WINDOWS DESKTOP RDP (Windows Server 2022 / 2025 / Latest)
+      # ======================================================================
+      - name: Bersihkan run lama
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
         shell: pwsh
+        continue-on-error: true
+        run: ./scripts/cleanup-actions.ps1
+
+      - name: Setup dasar RDP (user + port 3389)
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        run: ./scripts/setup-rdp.ps1
+
+      - name: Cache installer runtime
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        uses: actions/cache@v4
+        with:
+          path: ~/xyrt-cache
+          key: xyrt-runtimes-v1-${{ hashFiles('scripts/setup-runtimes.ps1') }}
+          restore-keys: |
+            xyrt-runtimes-v1-
+
+      - name: Runtime aplikasi & game (VC++/DirectX/.NET)
+        timeout-minutes: 12
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        continue-on-error: true
         env:
-          LAYER7_PASSWORD: ${{ secrets.LAYER7_PASSWORD }}
-        run: |
-          $ErrorActionPreference = "Stop"
+          XYRT_MODE: ${{ (inputs.runtimes == 'penuh' || ((inputs.runtimes || 'auto') == 'auto' && (inputs.samp || 'ya') == 'ya')) && 'penuh' || 'cepat' }}
+        run: ./scripts/setup-runtimes.ps1
 
-          if ([string]::IsNullOrWhiteSpace($env:LAYER7_PASSWORD)) {
-              throw "Thiếu GitHub Secret LAYER7_PASSWORD."
-          }
-
-          $Password = ConvertTo-SecureString `
-            $env:LAYER7_PASSWORD -AsPlainText -Force
-
-          $User = Get-LocalUser -Name "Layer7" -ErrorAction SilentlyContinue
-
-          if (-not $User) {
-              New-LocalUser `
-                -Name "Layer7" `
-                -Password $Password `
-                -Description "Layer7 Cloud PC User" `
-                -PasswordNeverExpires | Out-Null
-          }
-          else {
-              Set-LocalUser -Name "Layer7" -Password $Password
-          }
-
-          Add-LocalGroupMember `
-            -Group "Administrators" `
-            -Member "Layer7" `
-            -ErrorAction SilentlyContinue
-
-          Add-LocalGroupMember `
-            -Group "Remote Desktop Users" `
-            -Member "Layer7" `
-            -ErrorAction SilentlyContinue
-
-          Write-Host "Layer7 account ready."
-
-      # 4. Khởi tạo profile Windows cho Layer7
-      - name: Initialize Layer7 Profile
+      - name: Pulihkan simpanan sesi sebelumnya
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
         shell: pwsh
-        env:
-          LAYER7_PASSWORD: ${{ secrets.LAYER7_PASSWORD }}
-        run: |
-          $ErrorActionPreference = "Stop"
+        continue-on-error: true
+        run: ./scripts/restore-state.ps1
 
-          $Account = New-Object System.Security.Principal.NTAccount(
-              "$env:COMPUTERNAME\Layer7"
-          )
-
-          $Sid = $Account.Translate(
-              [System.Security.Principal.SecurityIdentifier]
-          ).Value
-
-          $Profile = Get-CimInstance Win32_UserProfile |
-              Where-Object { $_.SID -eq $Sid }
-
-          if (-not $Profile) {
-              $Password = ConvertTo-SecureString `
-                $env:LAYER7_PASSWORD -AsPlainText -Force
-
-              $Credential = New-Object System.Management.Automation.PSCredential(
-                  "$env:COMPUTERNAME\Layer7",
-                  $Password
-              )
-
-              $Process = Start-Process `
-                -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
-                -Credential $Credential `
-                -LoadUserProfile `
-                -ArgumentList "-NoProfile -Command `"Write-Output 'Layer7 profile initialized'`"" `
-                -Wait `
-                -PassThru
-
-              if ($Process.ExitCode -ne 0) {
-                  throw "Không thể khởi tạo profile Layer7."
-              }
-          }
-
-          $Profile = Get-CimInstance Win32_UserProfile |
-              Where-Object { $_.SID -eq $Sid }
-
-          if (-not $Profile -or -not (Test-Path "$($Profile.LocalPath)\NTUSER.DAT")) {
-              throw "Windows chưa tạo thành công profile Layer7."
-          }
-
-          Write-Host "Layer7 SID: $Sid"
-          Write-Host "Profile: $($Profile.LocalPath)"
-      - name: Verify
-        shell: powershell
-        run: |
-          whoami
-          $env:USERNAME
-
-      # 5. Bật Remote Desktop
-      - name: Configure Remote Desktop
+      - name: Optimasi storage runner
+        timeout-minutes: 15
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && ((inputs.storage_boost || 'ya') != 'tidak' || (inputs.debloat || 'ringan') != 'tidak') }}
         shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
+        continue-on-error: true
+        run: ./scripts/optimize-storage.ps1
 
-          Set-ItemProperty `
-            -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server" `
-            -Name "fDenyTSConnections" `
-            -Value 0
+      - name: Boost FPS (Power Plan + RDP 60Hz + DWM + Game Mode)
+        timeout-minutes: 8
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.fps_boost || 'ya') != 'tidak' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-fps-boost.ps1
 
-          Enable-NetFirewallRule -DisplayGroup "Remote Desktop" `
-            -ErrorAction SilentlyContinue
+      - name: Tampilan Windows 10 + Dark Mode
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.win10 || 'ya') != 'tidak' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-win10.ps1
 
-          Write-Host "Remote Desktop configured."
+      - name: Tweak Explorer & Desktop
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-explorer.ps1
+
+      - name: Audio & Kamera RDP
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.microphone || 'ya') != 'tidak' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-media.ps1
+
+      - name: Grafis OpenGL 4.6 D3D12 (Mesa3D untuk Minecraft & Game)
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.grafis || 'software') != 'tidak' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-grafis.ps1
+
+      - name: Runtime All-Software 2026 & GTA SA-MP By SilentPatch
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.samp || 'ya') != 'tidak' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-samp.ps1
+
+      - name: Reset Anti-Ban SAMP (GPCI / HWID baru)
+        timeout-minutes: 10
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.samp_antiban || 'tidak') == 'ya' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-samp-antiban.ps1
+
+      # [DIHAPUS] Step "Pasang Suite Game & Studio (Minecraft, Roblox, ETS 2, Blender, MEmu, FiveM)"
+      #          (scripts/setup-games.ps1) dihilangkan dari workflow sesuai permintaan.
+      #          Input roblox / minecraft_java / minecraft_bedrock tetap dipertahankan
+      #          agar kontrak web-next/src/lib/workflow-contract.ts tidak berubah.
+
+      - name: MuMu Player 12 (Android Emulator)
+        timeout-minutes: 25
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.mumu || 'tidak') == 'ya' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-mumu.ps1
+
+      - name: Aplikasi ekstra (7-Zip, Chrome, Lightshot, Wallpaper)
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.ekstra || 'ya') != 'tidak' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-extras.ps1
+
+      - name: Pasang XyDeskTools.exe (Gaming & Tools Hub di Desktop RDP)
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-tools-hub.ps1
+
+      - name: Host setup XyDesk Remote
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.xydesk || 'ya') != 'tidak' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-xydesk.ps1
+
+      - name: Setup akses Tailscale (diaktifkan di akhir setelah semua siap)
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.akses || 'tailscale') == 'tailscale' }}
+        shell: pwsh
+        run: ./scripts/setup-akses.ps1
+
+      - name: Pasang Discord desktop
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.discord || 'tidak') == 'ya' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/setup-discord.ps1
+
+
+
+      - name: Publish status siap pakai (setelah seluruh aplikasi & game siap)
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/publish-status.ps1
+
+      - name: Jaga sesi tetap hidup (keepalive + auto-checkpoint 15m)
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        run: ./scripts/keepalive.ps1
+
+      - name: Simpan sesi (persist-state.ps1)
+        if: ${{ always() && !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/persist-state.ps1
+
+      - name: Upload simpanan sesi
+        if: ${{ always() && !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: xyrdp-state
+          path: C:\XyRDP\persist\xyrdp-state.zip
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Finalize (matikan sesi + bersihkan status)
+        if: ${{ always() && !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/finalize-rdp.ps1
 
       # 6. Cài đặt RustDesk
       
