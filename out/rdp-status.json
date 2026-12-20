@@ -1,0 +1,125 @@
+{
+  "active": true,
+  "hostname": "rdpfree-62",
+  "os": "Microsoft Windows Server 2022 Datacenter",
+  "os_build": "10.0.20348",
+  "os_style": "Native Windows",
+  "hardware": {
+    "cpu_threads": 4,
+    "ram_gb": 16.0,
+    "disk_free_gb": 78.4
+  },
+  "rdp_port": 3389,
+  "rdp_user": "xyadmin",
+  "rdp_listen": ":::3389 (svchost) | 0.0.0.0:3389 (svchost) + handshake ok via 127.0.0.1",
+  "rdp_denyts": true,
+  "started_at": "2026-12-20T16:10:15Z",
+  "expires_at": "2026-12-20T21:52:15Z",
+  "duration_menit": 342,
+  "run_id": "50648329625",
+  "run_attempt": "1",
+  "run_number": "62",
+  "run_url": "https://github.com/nexus404-maverick/free-cloud-computing/actions/runs/50648329625",
+  "mode": "bersih+win10",
+  "akses": {
+    "mode": "tailscale",
+    "tailscale": {
+      "status": "pending"
+    }
+  },
+  "runtimes": {
+    "mode": "penuh",
+    "vc2022x64": "sudah ada",
+    "vc2022x86": "sudah ada",
+    "vc2013x64": "sudah ada",
+    "vc2013x86": "sudah ada",
+    "vc2012x64": "gagal (winget absen)",
+    "vc2012x86": "gagal (winget absen)",
+    "vc2010x64": "gagal (winget absen)",
+    "vc2010x86": "gagal (winget absen)",
+    "vc2008x64": "gagal (winget absen)",
+    "vc2008x86": "gagal (winget absen)",
+    "vc2005x64": "gagal (winget absen)",
+    "vc2005x86": "gagal (winget absen)",
+    "directx9": "ok",
+    "net35": "sudah ada"
+  },
+  "persist": {
+    "restored": true,
+    "files": 5,
+    "profile": "C:\\Users\\xyadmin",
+    "source": "xyrdp-state.7z.enc"
+  },
+  "storage": {
+    "status": "ok",
+    "mode": "boost-ringan",
+    "before_gb": 78.01,
+    "after_gb": 114.96,
+    "gained_gb": 36.95,
+    "removed_targets": 32,
+    "drives": [
+      {
+        "letter": "C",
+        "size_gb": 255.45,
+        "used_gb": 140.48,
+        "free_gb": 114.96
+      },
+      {
+        "letter": "D",
+        "size_gb": 150.0,
+        "used_gb": 3.0,
+        "free_gb": 147.0
+      }
+    ],
+    "game_dir": "D:\\Games (disarankan untuk GTA)",
+    "note": "Cleanup selesai. gained_gb adalah perubahan ruang aktual, bukan kapasitas yang dijanjikan. Target terkunci bisa tersisa.",
+    "updated_at": "2026-12-20T16:17:15.0901219Z"
+  },
+  "fps_boost": {
+    "status": "ok",
+    "applied": [
+      "Power plan High Performance",
+      "RDP DWMFRAMEINTERVAL 15 (target 60 fps)",
+      "RDP: matikan wallpaper/full-drag saat remote",
+      "Game Mode + Game Bar auto",
+      "Matikan Xbox Game Bar capture (GameDVR) - hemat CPU saat game jalan",
+      "Hardware-Accelerated GPU Scheduling (jika didukung)",
+      "VisualFXSetting = best performance",
+      "Prioritas CPU/IO proses game"
+    ],
+    "skipped": [],
+    "applied_count": 8,
+    "elapsed_sec": 1.5,
+    "note": "Tweak rendering RDP & scheduler OS. Tidak menaikkan FPS game 3D tanpa GPU fisik; Mesa3D/WARP tetap dipakai.",
+    "updated_at": "2026-12-20T16:17:16.9867196Z"
+  },
+  "win10": {
+    "look": "ok",
+    "badge": "ok",
+    "wallpaper": "ok",
+    "search": "ok",
+    "os": "Microsoft Windows Server 2022 Datacenter",
+    "note": "Tampilan Windows 10 (UI Windows Server 2022 = kernel/UI Windows 10 21H2)"
+  },
+  "grafis": {
+    "opengl": "4.6 (Mesa llvmpipe system-wide x64/x86 + OpenGL ES 3.2)",
+    "mode": "software",
+    "mesa": "26.3.2",
+    "adapters": "Microsoft Hyper-V Video",
+    "path": "C:\\XyRDP\\grafis\\mesa-x64",
+    "vulkan": "lavapipe 1.3 (CPU)"
+  },
+  "extras": {
+    "lightshot": "skip",
+    "wallpaper": "default",
+    "wallpaper_file": "",
+    "vscode": "skip",
+    "notepadpp": "skip",
+    "admin": true
+  },
+  "tools_hub": {
+    "exe": "C:\\XyRDP\\tools\\XyDeskDashboard.exe",
+    "installed": true,
+    "auto_start": true
+  }
+}
