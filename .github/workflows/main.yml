@@ -1,259 +1,393 @@
-# Cloud PC — một file duy nhất (RustDesk 1.2.6, kiểu Layer7)
-# Secrets cần có:
-#   RUSTDESK_PASSWORD  (bắt buộc) — mật khẩu đăng nhập RustDesk
-#   RDP_PASSWORD       (tuỳ chọn) — mật khẩu user Windows; nếu trống dùng RUSTDESK_PASSWORD
-name: Cloud PC
+
+name: pc lùa gà
 
 on:
   workflow_dispatch:
-    inputs:
-      duration_minutes:
-        description: 'Thời lượng giữ máy (phút, 30–350)'
-        required: false
-        default: '350'
-        type: string
-      rdp_user:
-        description: 'Tên user Windows'
-        required: false
-        default: 'CloudPC'
-        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: cloud-pc
+  group: layer7-cloud-pc
   cancel-in-progress: false
 
 jobs:
   cloud-pc:
-    name: Cloud PC (RustDesk)
+    name: Build Layer7 Cloud PC
     runs-on: windows-2025
     timeout-minutes: 360
-    env:
-      RUSTDESK_PASSWORD: ${{ secrets.RUSTDESK_PASSWORD }}
-      RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
-      RDP_USER: ${{ inputs.rdp_user || 'CloudPC' }}
-      KEEP_MINUTES: ${{ inputs.duration_minutes || '350' }}
 
     steps:
-      - name: Checkout
+      # 1. Lấy mã nguồn
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Kiểm tra secret & môi trường
+      # 2. Kiểm tra môi trường Windows
+      - name: Build Windows Environment
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
+          $ErrorActionPreference = "Stop"
+
           Write-Host "========================================"
-          Write-Host "  CLOUD PC — Windows + RustDesk 1.2.6"
+          Write-Host "       LAYER7 CLOUD PC BUILD"
           Write-Host "========================================"
-          Write-Host "May: $env:COMPUTERNAME | User hien tai: $env:USERNAME"
-          if ([string]::IsNullOrWhiteSpace($env:RUSTDESK_PASSWORD)) {
-            throw "Thieu GitHub Secret RUSTDESK_PASSWORD. Vao Settings > Secrets and variables > Actions de them."
-          }
+
+          Write-Host "Computer: $env:COMPUTERNAME"
+          Write-Host "User: $env:USERNAME"
+
           Get-ComputerInfo |
             Select-Object WindowsProductName, WindowsVersion, OsArchitecture |
             Format-List
 
-      - name: Tao user Windows
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $user = $env:RDP_USER.Trim()
-          if ($user.Length -lt 3 -or $user.Length -gt 20) { throw "Ten user phai 3-20 ky tu." }
-
-          $passPlain = $env:RDP_PASSWORD
-          if ([string]::IsNullOrWhiteSpace($passPlain)) { $passPlain = $env:RUSTDESK_PASSWORD }
-
-          $sec = ConvertTo-SecureString $passPlain -AsPlainText -Force
-          $existing = Get-LocalUser -Name $user -ErrorAction SilentlyContinue
-          if (-not $existing) {
-            New-LocalUser -Name $user -Password $sec -Description "Cloud PC" -PasswordNeverExpires | Out-Null
-            Write-Host "Da tao user: $user"
-          } else {
-            Set-LocalUser -Name $user -Password $sec
-            Write-Host "Da cap nhat mat khau user: $user"
-          }
-          Add-LocalGroupMember -Group Administrators -Member $user -ErrorAction SilentlyContinue
-          Add-LocalGroupMember -Group "Remote Desktop Users" -Member $user -ErrorAction SilentlyContinue
-          Write-Host "User san sang (Administrators + Remote Desktop Users)."
-
-      - name: Khoi tao profile user
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $user = $env:RDP_USER.Trim()
-          $passPlain = $env:RDP_PASSWORD
-          if ([string]::IsNullOrWhiteSpace($passPlain)) { $passPlain = $env:RUSTDESK_PASSWORD }
-
-          $account = New-Object System.Security.Principal.NTAccount("$env:COMPUTERNAME\$user")
-          $sid = $account.Translate([System.Security.Principal.SecurityIdentifier]).Value
-          $profile = Get-CimInstance Win32_UserProfile | Where-Object { $_.SID -eq $sid }
-
-          if (-not $profile) {
-            $sec = ConvertTo-SecureString $passPlain -AsPlainText -Force
-            $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$user", $sec)
-            $p = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
-              -Credential $cred -LoadUserProfile `
-              -ArgumentList "-NoProfile -Command `"Write-Output ok`"" `
-              -Wait -PassThru
-            if ($p.ExitCode -ne 0) { throw "Khong khoi tao duoc profile user." }
-            $profile = Get-CimInstance Win32_UserProfile | Where-Object { $_.SID -eq $sid }
+          if (-not (Test-Path "$env:GITHUB_WORKSPACE\scripts")) {
+              throw "Không tìm thấy thư mục scripts."
           }
 
-          if (-not $profile -or -not (Test-Path "$($profile.LocalPath)\NTUSER.DAT")) {
-            throw "Windows chua tao xong profile."
+      # 3. Tạo tài khoản Layer7
+      - name: Create Layer7 User
+        shell: pwsh
+        env:
+          LAYER7_PASSWORD: ${{ secrets.LAYER7_PASSWORD }}
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          if ([string]::IsNullOrWhiteSpace($env:LAYER7_PASSWORD)) {
+              throw "Thiếu GitHub Secret LAYER7_PASSWORD."
           }
-          Write-Host "Profile: $($profile.LocalPath)"
 
-      - name: Bat Remote Desktop
+          $Password = ConvertTo-SecureString `
+            $env:LAYER7_PASSWORD -AsPlainText -Force
+
+          $User = Get-LocalUser -Name "Layer7" -ErrorAction SilentlyContinue
+
+          if (-not $User) {
+              New-LocalUser `
+                -Name "Layer7" `
+                -Password $Password `
+                -Description "Layer7 Cloud PC User" `
+                -PasswordNeverExpires | Out-Null
+          }
+          else {
+              Set-LocalUser -Name "Layer7" -Password $Password
+          }
+
+          Add-LocalGroupMember `
+            -Group "Administrators" `
+            -Member "Layer7" `
+            -ErrorAction SilentlyContinue
+
+          Add-LocalGroupMember `
+            -Group "Remote Desktop Users" `
+            -Member "Layer7" `
+            -ErrorAction SilentlyContinue
+
+          Write-Host "Layer7 account ready."
+
+      # 4. Khởi tạo profile Windows cho Layer7
+      - name: Initialize Layer7 Profile
+        shell: pwsh
+        env:
+          LAYER7_PASSWORD: ${{ secrets.LAYER7_PASSWORD }}
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $Account = New-Object System.Security.Principal.NTAccount(
+              "$env:COMPUTERNAME\Layer7"
+          )
+
+          $Sid = $Account.Translate(
+              [System.Security.Principal.SecurityIdentifier]
+          ).Value
+
+          $Profile = Get-CimInstance Win32_UserProfile |
+              Where-Object { $_.SID -eq $Sid }
+
+          if (-not $Profile) {
+              $Password = ConvertTo-SecureString `
+                $env:LAYER7_PASSWORD -AsPlainText -Force
+
+              $Credential = New-Object System.Management.Automation.PSCredential(
+                  "$env:COMPUTERNAME\Layer7",
+                  $Password
+              )
+
+              $Process = Start-Process `
+                -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
+                -Credential $Credential `
+                -LoadUserProfile `
+                -ArgumentList "-NoProfile -Command `"Write-Output 'Layer7 profile initialized'`"" `
+                -Wait `
+                -PassThru
+
+              if ($Process.ExitCode -ne 0) {
+                  throw "Không thể khởi tạo profile Layer7."
+              }
+          }
+
+          $Profile = Get-CimInstance Win32_UserProfile |
+              Where-Object { $_.SID -eq $Sid }
+
+          if (-not $Profile -or -not (Test-Path "$($Profile.LocalPath)\NTUSER.DAT")) {
+              throw "Windows chưa tạo thành công profile Layer7."
+          }
+
+          Write-Host "Layer7 SID: $Sid"
+          Write-Host "Profile: $($Profile.LocalPath)"
+      - name: Verify
+        shell: powershell
+        run: |
+          whoami
+          $env:USERNAME
+
+      # 5. Bật Remote Desktop
+      - name: Configure Remote Desktop
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 0
-          Enable-NetFirewallRule -DisplayGroup 'Remote Desktop' -ErrorAction SilentlyContinue
-          Set-Service -Name TermService -StartupType Automatic -ErrorAction SilentlyContinue
-          Start-Service -Name TermService -ErrorAction SilentlyContinue
-          Write-Host "Remote Desktop: da bat."
+          $ErrorActionPreference = "Stop"
 
-      - name: Cai RustDesk 1.2.6 + lay ID
-        shell: pwsh
+          Set-ItemProperty `
+            -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server" `
+            -Name "fDenyTSConnections" `
+            -Value 0
+
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop" `
+            -ErrorAction SilentlyContinue
+
+          Write-Host "Remote Desktop configured."
+
+      # 6. Cài đặt RustDesk
+      
+      - name: Install RustDesk & Get ID
+        shell: powershell
+        env:
+          RDP_PASS: ${{ secrets.RUSTDESK_PASSWORD }}
         run: |
-          $ErrorActionPreference = 'Stop'
+          $ErrorActionPreference = "Stop"
+
           Write-Host "========================================"
-          Write-Host "  RUSTDESK 1.2.6"
+          Write-Host "       LAYER7 RUSTDESK INSTALL"
           Write-Host "========================================"
 
-          $pass = $env:RUSTDESK_PASSWORD
-          $msi = Join-Path $env:RUNNER_TEMP 'rustdesk.msi'
-          $url = 'https://github.com/rustdesk/rustdesk/releases/download/1.2.6/rustdesk-1.2.6-x86_64.msi'
-
-          function Find-Exe {
-            foreach ($c in @(
-              "$env:ProgramFiles\RustDesk\rustdesk.exe",
-              "${env:ProgramFiles(x86)}\RustDesk\rustdesk.exe"
-            )) { if (Test-Path $c) { return $c } }
-            return $null
+          if ([string]::IsNullOrWhiteSpace($env:RDP_PASS)) {
+              throw "Missing GitHub Secret RUSTDESK_PASSWORD."
           }
 
-          $exe = Find-Exe
-          if (-not $exe) {
-            Write-Host "Tai MSI: $url"
-            curl.exe -L --fail --retry 3 --retry-delay 4 -o $msi $url
-            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $msi)) { throw 'Tai RustDesk MSI that bai.' }
+          # Download MSI
+          Write-Host "Downloading RustDesk..."
 
-            Write-Host 'Cai dat msiexec...'
-            $inst = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Wait -PassThru -NoNewWindow
-            if ($inst.ExitCode -notin @(0, 3010)) { throw "Cai RustDesk that bai. Exit: $($inst.ExitCode)" }
-            Start-Sleep -Seconds 15
-            $exe = Find-Exe
-            if (-not $exe) { throw 'Khong tim thay rustdesk.exe sau khi cai.' }
-          } else {
-            Write-Host "Da co: $exe"
+          $msiPath = "$env:RUNNER_TEMP\rustdesk.msi"
+
+          curl.exe -L --fail `
+            -o $msiPath `
+            "https://github.com/rustdesk/rustdesk/releases/download/1.2.6/rustdesk-1.2.6-x86_64.msi"
+
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $msiPath)) {
+              throw "RustDesk MSI download failed."
           }
 
-          Write-Host 'Cai service...'
-          & $exe --install-service 2>&1 | Out-Host
+          # Install MSI
+          Write-Host "Installing RustDesk..."
+
+          $install = Start-Process `
+            -FilePath "msiexec.exe" `
+            -ArgumentList "/i `"$msiPath`" /qn /norestart" `
+            -Wait `
+            -PassThru
+
+          if ($install.ExitCode -notin @(0, 3010)) {
+              throw "RustDesk installation failed. Exit code: $($install.ExitCode)"
+          }
+
+          Start-Sleep -Seconds 15
+
+          # Locate executable
+          $rustdeskExe = "C:\Program Files\RustDesk\rustdesk.exe"
+
+          if (-not (Test-Path $rustdeskExe)) {
+              $rustdeskExe = "${env:ProgramFiles(x86)}\RustDesk\rustdesk.exe"
+          }
+
+          if (-not (Test-Path $rustdeskExe)) {
+              throw "Cannot find RustDesk executable."
+          }
+
+          # Install service
+          Write-Host "Installing RustDesk service..."
+
+          & $rustdeskExe --install-service
+
           Start-Sleep -Seconds 10
 
-          $svc = Get-Service -Name RustDesk -ErrorAction SilentlyContinue
-          if ($svc -and $svc.Status -ne 'Running') { Start-Service RustDesk }
-          if (-not $svc) { Write-Warning 'Chua thay service RustDesk.' }
-          else { Write-Host "Service: $((Get-Service RustDesk).Status)" }
+          $service = Get-Service -Name "RustDesk" -ErrorAction SilentlyContinue
 
-          Write-Host 'Dat mat khau...'
-          & $exe --password $pass
-          if ($LASTEXITCODE -ne 0) {
-            Start-Sleep -Seconds 3
-            & $exe --password $pass
-            if ($LASTEXITCODE -ne 0) { throw 'Dat mat khau RustDesk that bai.' }
+          if ($service) {
+              if ($service.Status -ne "Running") {
+                  Start-Service -Name "RustDesk"
+              }
           }
+          else {
+              Write-Warning "RustDesk service was not detected."
+          }
+
+          # Apply password
+          Write-Host "Applying RustDesk password..."
+
+          & $rustdeskExe --password $env:RDP_PASS
+
+          if ($LASTEXITCODE -ne 0) {
+              throw "Could not apply RustDesk password."
+          }
+
           Start-Sleep -Seconds 5
 
-          Write-Host 'Lay ID...'
-          $id = $null
-          for ($i = 1; $i -le 10; $i++) {
-            $out = & $exe --get-id 2>&1 | Out-String
-            if ($out -match '(\d{9,10})') { $id = $Matches[1]; break }
-            $t = ($out -replace '\s', '').Trim()
-            if ($t -match '^\d{9,10}$') { $id = $t; break }
-            Write-Host "Thu lai ID ($i/10)..."
-            Start-Sleep -Seconds 5
+          # Retrieve ID
+          Write-Host "Retrieving RustDesk ID..."
+
+          $rustdeskId = $null
+          $attempts = 0
+
+          while (-not $rustdeskId -and $attempts -lt 10) {
+              $idOutput = & $rustdeskExe --get-id 2>&1 | Out-String
+
+              if ($idOutput -match '(\d{9,10})') {
+                  $rustdeskId = $matches[1]
+                  break
+              }
+
+              Write-Host "Retrying ID..."
+              Start-Sleep -Seconds 5
+              $attempts++
           }
-          if (-not $id) { throw 'Khong lay duoc RustDesk ID. Kiem tra mang runner.' }
 
-          "RUSTDESK_ID=$id" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host "RustDesk ID: $id"
+          if ($rustdeskId) {
+              "RUSTDESK_ID=$rustdeskId" | Out-File `
+                -FilePath $env:GITHUB_ENV `
+                -Append `
+                -Encoding utf8
 
-          @"
-          ## Cloud PC san sang
+              Write-Host "RustDesk ID: $rustdeskId"
+          }
+          else {
+              Write-Warning "Could not get RustDesk ID. Check network connectivity."
+          }
 
-          | Muc | Gia tri |
-          |-----|---------|
-          | **RustDesk ID** | ``$id`` |
-          | **Mat khau** | Secret ``RUSTDESK_PASSWORD`` |
-          | **User Windows** | ``$($env:RDP_USER)`` |
-          | **Ban RustDesk** | 1.2.6 |
+          Write-Host "RustDesk installation step completed."
 
-          Mo app [RustDesk](https://rustdesk.com/) → nhap ID + mat khau.
-          "@ | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
-      - name: Xac nhan ket noi
+      # 7. Đặt wallpaper cho profile Layer7
+      - name: Setup Layer7 Wallpaper
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          $svc = Get-Service -Name RustDesk -ErrorAction Stop
-          if ($svc.Status -ne 'Running') { Start-Service RustDesk }
-          if ([string]::IsNullOrWhiteSpace($env:RUSTDESK_ID)) { throw 'RUSTDESK_ID trong.' }
-          Write-Host "========================================"
-          Write-Host "  RustDesk ID : $($env:RUSTDESK_ID)"
-          Write-Host "  Password    : (secret RUSTDESK_PASSWORD)"
-          Write-Host "  Service     : $((Get-Service RustDesk).Status)"
-          Write-Host "========================================"
+          $ErrorActionPreference = "Stop"
 
-      - name: Giu may (keep-alive)
+          $WallpaperScript = Join-Path `
+            $env:GITHUB_WORKSPACE "scripts\set-wallpaper.ps1"
+
+          if (-not (Test-Path $WallpaperScript)) {
+              throw "Không tìm thấy scripts/set-wallpaper.ps1."
+          }
+
+          & $WallpaperScript
+
+      # 8. Kiểm tra RustDesk và xuất thông tin kết nối
+      - name: Verify Connection
+        shell: pwsh
+        env:
+          RUSTDESK_PASSWORD: ${{ secrets.RUSTDESK_PASSWORD }}
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $Service = Get-Service -Name "RustDesk" -ErrorAction Stop
+
+          if ($Service.Status -ne "Running") {
+              Start-Service -Name "RustDesk"
+          }
+
+          if ([string]::IsNullOrWhiteSpace($env:RUSTDESK_ID)) {
+              throw "RustDesk ID không tồn tại."
+          }
+
+          Write-Host "========================================"
+          Write-Host "       LAYER7 CONNECTION INFORMATION"
+          Write-Host "========================================"
+          Write-Host "RustDesk ID: $env:RUSTDESK_ID"
+          Write-Host "Password: Stored in GitHub Secret RUSTDESK_PASSWORD"
+          Write-Host "Service: Running"
+
+          @"
+          ## Layer7 Cloud PC
+
+          - Windows: Windows Server 2025 runner
+          - RustDesk ID: $env:RUSTDESK_ID
+          - RustDesk Service: Running
+          - Password: GitHub Secret `RUSTDESK_PASSWORD`
+          - Keep-alive target: 6 hours
+          "@ | Out-File `
+            -FilePath $env:GITHUB_STEP_SUMMARY `
+            -Append -Encoding utf8
+
+      # 9. Duy trì máy trong thời gian còn lại
+      - name: Keep Layer7 Cloud PC Alive
         shell: pwsh
         timeout-minutes: 350
         run: |
-          $ErrorActionPreference = 'Continue'
-          $mins = 350
-          if ($env:KEEP_MINUTES -match '^\d+$') {
-            $mins = [Math]::Min(350, [Math]::Max(30, [int]$env:KEEP_MINUTES))
-          }
-          $end = (Get-Date).AddMinutes($mins)
-          Write-Host "Keep-alive $mins phut. ID=$($env:RUSTDESK_ID)"
+          $ErrorActionPreference = "Continue"
 
-          while ((Get-Date) -lt $end) {
-            try {
-              $svc = Get-Service -Name RustDesk -ErrorAction SilentlyContinue
-              if ($svc) {
-                $svc.Refresh()
-                if ($svc.Status -ne 'Running') {
-                  Write-Warning 'RustDesk dung. Khoi dong lai...'
-                  Start-Service RustDesk -ErrorAction SilentlyContinue
-                }
-              } else {
-                Write-Warning 'Khong thay service RustDesk.'
-                $exe = "$env:ProgramFiles\RustDesk\rustdesk.exe"
-                if (-not (Test-Path $exe)) { $exe = "${env:ProgramFiles(x86)}\RustDesk\rustdesk.exe" }
-                if (Test-Path $exe) {
-                  & $exe --install-service 2>$null | Out-Null
-                  Start-Sleep -Seconds 5
-                  Start-Service RustDesk -ErrorAction SilentlyContinue
-                }
+          $RustDeskPath = "$env:ProgramFiles\RustDesk\rustdesk.exe"
+
+          if (-not (Test-Path $RustDeskPath)) {
+              $RustDeskPath = "${env:ProgramFiles(x86)}\RustDesk\rustdesk.exe"
+          }
+
+          $EndTime = (Get-Date).AddMinutes(350)
+
+          Write-Host "========================================"
+          Write-Host "       LAYER7 KEEP ALIVE"
+          Write-Host "       Target: 350 minutes"
+          Write-Host "========================================"
+
+          while ((Get-Date) -lt $EndTime) {
+              try {
+                  $Service = Get-Service `
+                    -Name "RustDesk" `
+                    -ErrorAction SilentlyContinue
+
+                  if ($Service) {
+                      $Service.Refresh()
+
+                      if ($Service.Status -ne "Running") {
+                          Write-Warning "RustDesk stopped. Restarting..."
+                          Start-Service -Name "RustDesk"
+                      }
+                  }
+                  else {
+                      Write-Warning "RustDesk service not found."
+                  }
+
+                  $Remaining = [math]::Max(
+                      0,
+                      [int](($EndTime - (Get-Date)).TotalMinutes)
+                  )
+
+                  Write-Host "========================================"
+                  Write-Host "Time: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+                  Write-Host "RustDesk ID: $env:RUSTDESK_ID"
+                  Write-Host "Remaining: $Remaining minutes"
+                  Write-Host "========================================"
               }
-              $left = [math]::Max(0, [int](($end - (Get-Date)).TotalMinutes))
-              Write-Host "$(Get-Date -Format 'HH:mm:ss') | ID=$($env:RUSTDESK_ID) | con $left phut"
-            } catch {
-              Write-Warning $_.Exception.Message
-            }
-            Start-Sleep -Seconds 30
-          }
-          Write-Host 'Het thoi gian keep-alive.'
+              catch {
+                  Write-Warning $_.Exception.Message
+              }
 
-      - name: Ket thuc
+              Start-Sleep -Seconds 30
+          }
+
+          Write-Host "Layer7 keep-alive period completed."
+
+      # 10. Hoàn tất
+      - name: Workflow Completed
         if: always()
         shell: pwsh
         run: |
-          Write-Host "Cloud PC ket thuc. Status: ${{ job.status }}"
-          Write-Host "RustDesk ID (neu co): $($env:RUSTDESK_ID)"
+          Write-Host "Layer7 Cloud PC workflow finished."
+          Write-Host "Job status: ${{ job.status }}"
