@@ -332,11 +332,6 @@ jobs:
         continue-on-error: true
         run: ./scripts/publish-status.ps1
 
-      - name: Jaga sesi tetap hidup (keepalive + auto-checkpoint 15m)
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
-        shell: pwsh
-        run: ./scripts/keepalive.ps1
-
       - name: Simpan sesi (persist-state.ps1)
         if: ${{ always() && !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
         shell: pwsh
@@ -476,22 +471,6 @@ jobs:
           }
 
           Write-Host "RustDesk installation step completed."
-
-
-      # 7. Đặt wallpaper cho profile Layer7
-      - name: Setup Layer7 Wallpaper
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-
-          $WallpaperScript = Join-Path `
-            $env:GITHUB_WORKSPACE "scripts\set-wallpaper.ps1"
-
-          if (-not (Test-Path $WallpaperScript)) {
-              throw "Không tìm thấy scripts/set-wallpaper.ps1."
-          }
-
-          & $WallpaperScript
 
       # 8. Kiểm tra RustDesk và xuất thông tin kết nối
       - name: Verify Connection
