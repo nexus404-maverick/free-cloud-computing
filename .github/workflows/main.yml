@@ -19,13 +19,6 @@ on:
         required: false
         default: 'xyadmin'
         type: string
-      akses:
-        description: 'Jalur akses ke RDP (hanya Tailscale)'
-        required: false
-        default: 'tailscale'
-        type: choice
-        options:
-          - tailscale
       storage_boost:
         description: 'Bersihkan toolcache untuk ruang disk ekstra'
         required: false
