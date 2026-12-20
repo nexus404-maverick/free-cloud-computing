@@ -287,12 +287,6 @@ jobs:
         continue-on-error: true
         run: ./scripts/setup-grafis.ps1
 
-      - name: Runtime All-Software 2026 & GTA SA-MP By SilentPatch
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.samp || 'ya') != 'tidak' }}
-        shell: pwsh
-        continue-on-error: true
-        run: ./scripts/setup-samp.ps1
-
       - name: Reset Anti-Ban SAMP (GPCI / HWID baru)
         timeout-minutes: 10
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.samp_antiban || 'tidak') == 'ya' }}
