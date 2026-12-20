@@ -324,17 +324,6 @@ jobs:
         continue-on-error: true
         run: ./scripts/setup-tools-hub.ps1
 
-      - name: Host setup XyDesk Remote
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.xydesk || 'ya') != 'tidak' }}
-        shell: pwsh
-        continue-on-error: true
-        run: ./scripts/setup-xydesk.ps1
-
-      - name: Setup akses Tailscale (diaktifkan di akhir setelah semua siap)
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.akses || 'tailscale') == 'tailscale' }}
-        shell: pwsh
-        run: ./scripts/setup-akses.ps1
-
       - name: Pasang Discord desktop
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.discord || 'tidak') == 'ya' }}
         shell: pwsh
