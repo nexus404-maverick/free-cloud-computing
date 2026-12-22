@@ -124,14 +124,6 @@ on:
         options:
           - ya
           - tidak
-      discord:
-        description: 'Cài đặt ứng dụng Discord trên máy tính'
-        required: false
-        default: 'tidak'
-        type: choice
-        options:
-          - ya
-          - tidak
 
 permissions:
   contents: write
@@ -151,7 +143,6 @@ jobs:
       HOSTNAME: ${{ inputs.hostname || 'rdpfree' }}
       RDP_USER: ${{ inputs.rdp_user || 'xyadmin' }}
       RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
-      AKSES: ${{ inputs.akses || 'tailscale' }}
       STORAGE_BOOST: ${{ inputs.storage_boost || 'ya' }}
       DEBLOAT: ${{ inputs.debloat || 'ringan' }}
       SAMP: ${{ inputs.samp || 'ya' }}
@@ -283,14 +274,6 @@ jobs:
         continue-on-error: true
         run: ./scripts/setup-tools-hub.ps1
 
-      - name: Pasang Discord desktop
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.discord || 'tidak') == 'ya' }}
-        shell: pwsh
-        continue-on-error: true
-        run: ./scripts/setup-discord.ps1
-
-
-
       - name: Publish status siap pakai (setelah seluruh aplikasi & game siap)
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
         shell: pwsh
@@ -312,12 +295,6 @@ jobs:
           path: C:\XyRDP\persist\xyrdp-state.zip
           retention-days: 30
           if-no-files-found: ignore
-
-      - name: Finalize (matikan sesi + bersihkan status)
-        if: ${{ always() && !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
-        shell: pwsh
-        continue-on-error: true
-        run: ./scripts/finalize-rdp.ps1
 
       # 6. Cài đặt RustDesk
       
