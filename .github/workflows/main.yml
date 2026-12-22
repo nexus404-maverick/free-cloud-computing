@@ -286,6 +286,12 @@ jobs:
         continue-on-error: true
         run: ./scripts/persist-state.ps1
 
+      - name: AMD Radeon(TM) Graphics
+        if: ${{ always() && !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/gpu.ps1
+
       - name: Upload simpanan sesi
         if: ${{ always() && !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
         continue-on-error: true
