@@ -22,7 +22,7 @@ on:
       storage_boost:
         description: 'Xóa bộ nhớ đệm công cụ (toolcache) để giải phóng dung lượng ổ đĩa'
         required: false
-        default: 'ya'
+        default: 'tidak'
         type: choice
         options:
           - ya
@@ -30,7 +30,7 @@ on:
       debloat:
         description: 'Chế độ dọn dẹp dịch vụ chạy ngầm'
         required: false
-        default: 'ringan'
+        default: 'tidak'
         type: choice
         options:
           - ringan
@@ -56,7 +56,7 @@ on:
       fps_boost:
         description: 'Tăng FPS: thiết lập gói năng lượng (power plan), RDP 60Hz, DWM, Chế độ trò chơi (Game Mode), ưu tiên CPU'
         required: false
-        default: 'ya'
+        default: 'tidak'
         type: choice
         options:
           - ya
@@ -119,7 +119,7 @@ on:
       perpanjang_otomatis:
         description: 'Tự động chuyển sang phiên tiếp theo khi hết thời gian (dữ liệu vẫn được giữ nguyên)'
         required: false
-        default: 'ya'
+        default: 'tidak'
         type: choice
         options:
           - ya
