@@ -100,19 +100,6 @@ on:
         type: choice
         options:
           - windows-2022
-          - windows-2025
-          - windows-latest
-          - ubuntu-24.04
-          - ubuntu-22.04
-          - ubuntu-latest
-      linux_mode:
-        description: 'Chế độ Linux (desktop = giao diện đồ họa XFCE4 qua XRDP :3389; dạng cơ bản = máy chủ SSH không có XFCE4 :22/:3389)'
-        required: false
-        default: 'desktop'
-        type: choice
-        options:
-          - desktop
-          - polos
       microphone:
         description: 'Bật tính năng chuyển hướng micrô và máy quay cho RDP'
         required: false
@@ -165,7 +152,6 @@ jobs:
       RDP_USER: ${{ inputs.rdp_user || 'xyadmin' }}
       RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
       AKSES: ${{ inputs.akses || 'tailscale' }}
-      TAILSCALE_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
       STORAGE_BOOST: ${{ inputs.storage_boost || 'ya' }}
       DEBLOAT: ${{ inputs.debloat || 'ringan' }}
       SAMP: ${{ inputs.samp || 'ya' }}
@@ -189,27 +175,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      # ======================================================================
-      # JALUR LINUX DESKTOP RDP / LINUX POLOS SSH VPS (Ubuntu 24.04 / 22.04 / Latest)
-      # ======================================================================
-      - name: Setup dasar RDP & Akses Linux (XRDP :3389 / SSH :22 + Tailscale)
-        if: ${{ startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
-        shell: bash
-        run: |
-          chmod +x ./scripts/setup-linux-rdp.sh
-          ./scripts/setup-linux-rdp.sh --setup-only
-
-      - name: Jaga sesi tetap hidup (keepalive + auto-checkpoint 15m) [Linux]
-        if: ${{ startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
-        shell: bash
-        run: ./scripts/setup-linux-rdp.sh --keepalive-only
-
-      - name: Finalize (matikan sesi + bersihkan status) [Linux]
-        if: ${{ always() && startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
-        shell: bash
-        continue-on-error: true
-        run: ./scripts/setup-linux-rdp.sh --finalize-only
 
       # ======================================================================
       # JALUR WINDOWS DESKTOP RDP (Windows Server 2022 / 2025 / Latest)
