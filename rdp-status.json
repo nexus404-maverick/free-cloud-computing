@@ -1,31 +1,31 @@
 {
   "active": true,
-  "hostname": "rdpfree-64",
+  "hostname": "rdpfree-66",
   "os": "Microsoft Windows Server 2022 Datacenter",
   "os_build": "10.0.20348",
   "os_style": "Native Windows",
   "hardware": {
     "cpu_threads": 4,
-    "disk_free_gb": 75.3,
-    "ram_gb": 16.0
+    "ram_gb": 16.0,
+    "disk_free_gb": 75.5
   },
   "rdp_port": 3389,
   "rdp_user": "xyadmin",
   "rdp_listen": ":::3389 (svchost) | 0.0.0.0:3389 (svchost) + handshake ok via 127.0.0.1",
   "rdp_denyts": true,
-  "started_at": "2026-12-22T12:12:42Z",
-  "expires_at": "2026-12-22T17:54:42Z",
+  "started_at": "2026-12-22T13:26:04Z",
+  "expires_at": "2026-12-22T19:08:04Z",
   "duration_menit": 342,
-  "run_id": "51054199525",
+  "run_id": "51068883541",
   "run_attempt": "1",
-  "run_number": "64",
-  "run_url": "https://github.com/nexus404-maverick/free-cloud-computing/actions/runs/51054199525",
+  "run_number": "66",
+  "run_url": "https://github.com/nexus404-maverick/free-cloud-computing/actions/runs/51068883541",
   "mode": "bersih+win10",
   "akses": {
+    "mode": "tailscale",
     "tailscale": {
       "status": "pending"
-    },
-    "mode": "tailscale"
+    }
   },
   "runtimes": {
     "mode": "penuh",
@@ -45,10 +45,10 @@
     "net35": "sudah ada"
   },
   "persist": {
-    "restored": true,
-    "source": "xyrdp-state.7z.enc",
     "files": 8,
-    "profile": "C:\\Users\\xyadmin"
+    "restored": true,
+    "profile": "C:\\Users\\xyadmin",
+    "source": "xyrdp-state.7z.enc"
   },
   "win10": {
     "look": "ok",
@@ -59,23 +59,18 @@
     "note": "Tampilan Windows 10 (UI Windows Server 2022 = kernel/UI Windows 10 21H2)"
   },
   "media": {
-    "audio_output": "rdp_playback_enabled",
     "verification": "Login ulang, aktifkan mic di XyDesk dan izinkan Android. Uji Windows Settings > Sound > Input; kebijakan aktif bukan bukti capture end-to-end.",
     "microphone": "rdp_capture_enabled",
+    "audio_output": "rdp_playback_enabled",
     "wallpaper": "xyverse_configured_for_user_logon"
   },
-  "samp_antiban": {
-    "status": "ok",
-    "machine_guid_prefix": "c1f634dd",
-    "player_name": "XyPlayer_1247",
-    "steps": [
-      "MachineGuid / ProductId / HwProfileGuid baru",
-      "PlayerName SAMP & path gta_sa.exe untuk semua profil",
-      "Metric adaptor VPN (anti deteksi proxy SA-MP)"
-    ],
-    "errors": [],
-    "note": "GPCI/HWID direset. Tidak menjamin bebas ban bila IP datacenter tetap terdeteksi server; WARP split-tunnel bisa dipilih manual di Control Center.",
-    "updated_at": "2026-12-22T12:13:36.9393266Z"
+  "grafis": {
+    "mode": "software",
+    "path": "C:\\XyRDP\\grafis\\mesa-x64",
+    "adapters": "Microsoft Hyper-V Video",
+    "mesa": "26.3.2",
+    "opengl": "4.6 (Mesa llvmpipe system-wide x64/x86 + OpenGL ES 3.2)",
+    "vulkan": "lavapipe 1.3 (CPU)"
   },
   "extras": {
     "lightshot": "skip",
@@ -86,8 +81,8 @@
     "admin": true
   },
   "tools_hub": {
+    "installed": true,
     "exe": "C:\\XyRDP\\tools\\XyDeskDashboard.exe",
-    "auto_start": true,
-    "installed": true
+    "auto_start": true
   }
 }
