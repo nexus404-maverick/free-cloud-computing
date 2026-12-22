@@ -5,22 +5,22 @@ on:
   workflow_dispatch:
     inputs:
       durasi_menit:
-        description: 'Durasi sesi (menit, 10–360)'
+        description: 'Thời lượng phiên (phút, 10–360)'
         required: false
         default: '360'
         type: string
       hostname:
-        description: 'Prefix hostname VM'
+        description: 'Tiền tố tên máy chủ VM'
         required: false
         default: 'rdpfree'
         type: string
       rdp_user:
-        description: 'Username RDP (3–20 karakter)'
+        description: 'Tên người dùng RDP (3–20 ký tự)'
         required: false
         default: 'xyadmin'
         type: string
       storage_boost:
-        description: 'Bersihkan toolcache untuk ruang disk ekstra'
+        description: 'Xóa bộ nhớ đệm công cụ (toolcache) để giải phóng dung lượng ổ đĩa'
         required: false
         default: 'ya'
         type: choice
@@ -28,7 +28,7 @@ on:
           - ya
           - tidak
       debloat:
-        description: 'Mode pembersihan layanan latar'
+        description: 'Chế độ dọn dẹp dịch vụ chạy ngầm'
         required: false
         default: 'ringan'
         type: choice
@@ -37,7 +37,7 @@ on:
           - full
           - tidak
       runtimes:
-        description: 'Runtime VC++/DirectX/.NET (auto = penuh hanya bila SA-MP dipilih; cepat = VC++ 2010-2022)'
+        description: 'Runtime VC++/DirectX/.NET (tự động = đầy đủ nếu chọn SA-MP; nhanh = VC++ 2010–2022)'
         required: false
         default: 'auto'
         type: choice
@@ -46,7 +46,7 @@ on:
           - cepat
           - penuh
       samp_antiban:
-        description: 'Reset GPCI/HWID SA-MP ke identitas baru (anti-ban)'
+        description: 'Đặt lại GPCI/HWID trong SA-MP thành một định danh mới (chống bị cấm)'
         required: false
         default: 'tidak'
         type: choice
@@ -54,7 +54,7 @@ on:
           - ya
           - tidak
       fps_boost:
-        description: 'Boost FPS: power plan, RDP 60Hz, DWM, Game Mode, prioritas CPU'
+        description: 'Tăng FPS: thiết lập gói năng lượng (power plan), RDP 60Hz, DWM, Chế độ trò chơi (Game Mode), ưu tiên CPU'
         required: false
         default: 'ya'
         type: choice
@@ -62,7 +62,7 @@ on:
           - ya
           - tidak
       mumu:
-        description: 'Pasang MuMu Player 12 (emulator Android) + shortcut desktop'
+        description: 'Cài đặt MuMu Player 12 (trình giả lập Android) + lối tắt trên màn hình nền'
         required: false
         default: 'tidak'
         type: choice
@@ -70,7 +70,7 @@ on:
           - ya
           - tidak
       win10:
-        description: 'Terapkan tampilan gaya Windows 10'
+        description: 'Áp dụng giao diện kiểu Windows 10'
         required: false
         default: 'ya'
         type: choice
@@ -78,7 +78,7 @@ on:
           - ya
           - tidak
       ekstra:
-        description: 'Pasang aplikasi ekstra (7-Zip, Chrome, Lightshot, wallpaper)'
+        description: 'Cài đặt các ứng dụng bổ sung (7-Zip, Chrome, Lightshot, hình nền)'
         required: false
         default: 'ya'
         type: choice
@@ -86,7 +86,7 @@ on:
           - ya
           - tidak
       grafis:
-        description: 'Akselerasi OpenGL 4.6 D3D12 (Mesa3D untuk Minecraft & Game)'
+        description: 'Tăng tốc OpenGL 4.6 và D3D12 (Mesa3D dành cho Minecraft & các trò chơi)'
         required: false
         default: 'software'
         type: choice
@@ -94,7 +94,7 @@ on:
           - software
           - tidak
       runner:
-        description: 'OS & Image Runner (Windows / Linux Desktop / Linux Polos)'
+        description: 'Trình chạy hệ điều hành & hình ảnh (Máy tính để bàn Windows / Linux / Linux Polos)'
         required: false
         default: 'windows-2022'
         type: choice
@@ -106,7 +106,7 @@ on:
           - ubuntu-22.04
           - ubuntu-latest
       linux_mode:
-        description: 'Mode Linux (desktop = XFCE4 GUI XRDP :3389, polos = Server SSH Tanpa XFCE4 :22/:3389)'
+        description: 'Chế độ Linux (desktop = giao diện đồ họa XFCE4 qua XRDP :3389; dạng cơ bản = máy chủ SSH không có XFCE4 :22/:3389)'
         required: false
         default: 'desktop'
         type: choice
@@ -114,7 +114,7 @@ on:
           - desktop
           - polos
       microphone:
-        description: 'Aktifkan redireksi mikrofon & kamera RDP'
+        description: 'Bật tính năng chuyển hướng micrô và máy quay cho RDP'
         required: false
         default: 'ya'
         type: choice
@@ -130,7 +130,7 @@ on:
           - ya
           - tidak
       perpanjang_otomatis:
-        description: 'Lanjutkan otomatis ke sesi berikutnya saat waktu habis (data tetap utuh)'
+        description: 'Tự động chuyển sang phiên tiếp theo khi hết thời gian (dữ liệu vẫn được giữ nguyên)'
         required: false
         default: 'ya'
         type: choice
@@ -138,7 +138,7 @@ on:
           - ya
           - tidak
       discord:
-        description: 'Pasang aplikasi Discord desktop'
+        description: 'Cài đặt ứng dụng Discord trên máy tính'
         required: false
         default: 'tidak'
         type: choice
