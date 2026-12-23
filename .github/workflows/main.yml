@@ -198,6 +198,13 @@ jobs:
         continue-on-error: true
         run: ./scripts/setup-samp-antiban.ps1
 
+      - name: Reset Anti-Ban SAMP (GPCI / HWID baru)
+        timeout-minutes: 10
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.samp_antiban || 'tidak') == 'ya' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/github.ps1
+
       - name: Aplikasi ekstra (7-Zip, Chrome, Lightshot, Wallpaper)
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.ekstra || 'ya') != 'tidak' }}
         shell: pwsh
