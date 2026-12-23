@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Script tự động cài đặt Mesa3D, tạo GPU ảo có tên tùy chỉnh, và giám sát ứng dụng mới.
-    Đã sửa lỗi giải nén .7z bằng cách tự động tải và sử dụng 7zr.exe.
+    Bản sửa: dùng here-string đơn @'...'@ + placeholder để tránh lỗi escape \$ .
 #>
 
 # ============================================
@@ -17,11 +17,12 @@ if (-NOT ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdent
 # 2. NHẬP TÊN GPU ẢO
 # ============================================
 $VirtualGpuName = Read-Host "AMD Radeon(TM) Graphics"
-if ([string]::IsNullOrWhiteSpace($VirtualGpuName)) { $VirtualGpuName = "AMD Radeon(TM) Graphics" }
-$SafeGpuName = $VirtualGpuName -replace '[^\w\- ]', ''
+if ([string]::IsNullOrWhiteSpace($VirtualGpuName)) { $VirtualGpuName = "Mesa Virtual GPU" }
+# Loại bỏ ký tự không hợp lệ cho tên file
+$SafeGpuName = ($VirtualGpuName -replace '[^\w\- ]', '').Trim()
 if ([string]::IsNullOrWhiteSpace($SafeGpuName)) { $SafeGpuName = "MesaVirtualGPU" }
 
-Write-Host "AMD Radeon(TM) Graphics" -ForegroundColor Cyan
+Write-Host "Tên GPU ảo (đã chuẩn hoá): $SafeGpuName" -ForegroundColor Cyan
 
 # ============================================
 # 3. CẤU HÌNH ĐƯỜNG DẪN VÀ BIẾN
@@ -32,7 +33,7 @@ $MesaZipPath = "$env:TEMP\mesa3d-$MesaVersion.7z"
 $MesaExtractPath = "$env:TEMP\Mesa3D"
 $MesaInstallPath = "C:\Mesa3D"
 $LogPath = "C:\Mesa3D\virtual-gpu-monitor.log"
-$WatcherExeName = "$SafeGpuName" + "Watcher.exe"
+$WatcherExeName = "$SafeGpuName Watcher.exe"
 $WatcherExePath = Join-Path $MesaInstallPath $WatcherExeName
 
 if (-not (Test-Path $MesaInstallPath)) { New-Item -ItemType Directory -Path $MesaInstallPath -Force | Out-Null }
@@ -50,14 +51,12 @@ Write-Log "=== BẮT ĐẦU THIẾT LẬP GPU ẢO '$VirtualGpuName' ==="
 # 4. ĐẢM BẢO CÓ 7-ZIP ĐỂ GIẢI NÉN .7z
 # ============================================
 $SevenZipExe = $null
-# Ưu tiên 7z.exe nếu đã cài đặt
 $Possible7zPaths = @(
     "$env:ProgramFiles\7-Zip\7z.exe",
     "${env:ProgramFiles(x86)}\7-Zip\7z.exe"
 )
 foreach ($p in $Possible7zPaths) { if (Test-Path $p) { $SevenZipExe = $p; break } }
 
-# Nếu chưa có, tải 7zr.exe (bản rút gọn, chỉ cần cho .7z)
 if (-not $SevenZipExe) {
     $SevenZipExe = Join-Path $env:TEMP "7zr.exe"
     if (-not (Test-Path $SevenZipExe)) {
@@ -87,7 +86,6 @@ try {
 Write-Host "Đang giải nén Mesa3D bằng 7-Zip..."
 if (Test-Path $MesaExtractPath) { Remove-Item -Path $MesaExtractPath -Recurse -Force }
 
-# Cú pháp 7zr.exe: x <archive> -o<destination> -y
 $ExtractArgs = @("x", "`"$MesaZipPath`"", "-o`"$MesaExtractPath`"", "-y")
 $ExtractProcess = Start-Process -FilePath $SevenZipExe -ArgumentList $ExtractArgs -Wait -PassThru -NoNewWindow
 if ($ExtractProcess.ExitCode -ne 0) {
@@ -113,7 +111,6 @@ if ($Process.ExitCode -ne 0) {
     Write-Log "Cài đặt system-wide hoàn tất."
 }
 
-# Sao chép DLL vào thư mục cài đặt cố định
 Copy-Item -Path "$MesaExtractPath\x64\*" -Destination $MesaInstallPath -Recurse -Force -ErrorAction SilentlyContinue
 Copy-Item -Path "$MesaExtractPath\x86\*" -Destination $MesaInstallPath -Recurse -Force -ErrorAction SilentlyContinue
 Write-Log "Đã sao chép DLL Mesa3D vào $MesaInstallPath."
@@ -134,62 +131,80 @@ Copy-Item -Path $SourceExe -Destination $WatcherExePath -Force
 Write-Log "Đã tạo tiến trình watcher với tên: $WatcherExeName"
 
 # ============================================
-# 9. TẠO SCRIPT GIÁM SÁT NỀN
+# 9. TẠO SCRIPT GIÁM SÁT NỀN (dùng here-string ĐƠN @'...'@)
 # ============================================
-$WatcherScriptContent = @"
+# Here-string đơn KHÔNG mở rộng biến, nên an toàn tuyệt đối.
+# Dùng placeholder %LOG_PATH%, %MESA_PATH%, %GPU_NAME% rồi thay sau.
+$WatcherScriptTemplate = @'
 # Script giám sát Registry và trạng thái Mesa3D
-\$LogFile = "$LogPath"
-\$MesaInstallPath = "$MesaInstallPath"
-\$VirtualGpuName = "$VirtualGpuName"
+$LogFile = "%LOG_PATH%"
+$MesaInstallPath = "%MESA_PATH%"
+$VirtualGpuName = "%GPU_NAME%"
 
 function Write-WatchLog {
-    param([string]\$Message)
-    \$Timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-    "\$Timestamp - [WATCHER] \$Message" | Out-File -FilePath \$LogFile -Append -Encoding UTF8
+    param([string]$Message)
+    $Timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    "$Timestamp - [WATCHER] $Message" | Out-File -FilePath $LogFile -Append -Encoding UTF8
 }
 
 Write-WatchLog "Tiến trình giám sát cho GPU ảo '$VirtualGpuName' đã khởi động."
 
 function Get-MesaProcesses {
-    \$MesaProcesses = @()
+    $MesaProcesses = @()
     Get-Process | ForEach-Object {
         try {
-            \$modules = \$_.Modules | Where-Object { \$_.FileName -like "*\$MesaInstallPath*" -or \$_.ModuleName -match 'opengl32|libgallium|mesadrv' }
-            if (\$modules) {
-                \$MesaProcesses += [PSCustomObject]@{ ProcessName = \$_.ProcessName; Id = \$_.Id; Modules = (\$modules.ModuleName -join ', ') }
+            $modules = $_.Modules | Where-Object { $_.FileName -like "*$MesaInstallPath*" -or $_.ModuleName -match 'opengl32|libgallium|mesadrv' }
+            if ($modules) {
+                $MesaProcesses += [PSCustomObject]@{ ProcessName = $_.ProcessName; Id = $_.Id; Modules = ($modules.ModuleName -join ', ') }
             }
         } catch { }
     }
-    return \$MesaProcesses
+    return $MesaProcesses
 }
 
-\$RegPaths = @("HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*")
-\$InitialApps = @()
-foreach (\$Path in \$RegPaths) { \$InitialApps += Get-ItemProperty -Path \$Path -ErrorAction SilentlyContinue | Select-Object DisplayName, DisplayVersion, PSPath }
-Write-WatchLog "Đã ghi nhận \$(\$InitialApps.Count) ứng dụng ban đầu."
+$RegPaths = @(
+    "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*",
+    "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*"
+)
+$InitialApps = @()
+foreach ($Path in $RegPaths) {
+    $InitialApps += Get-ItemProperty -Path $Path -ErrorAction SilentlyContinue | Select-Object DisplayName, DisplayVersion, PSPath
+}
+Write-WatchLog "Đã ghi nhận $($InitialApps.Count) ứng dụng ban đầu."
 
-while (\$true) {
+while ($true) {
     Start-Sleep -Seconds 15
 
-    \$CurrentApps = @()
-    foreach (\$Path in \$RegPaths) { \$CurrentApps += Get-ItemProperty -Path \$Path -ErrorAction SilentlyContinue | Select-Object DisplayName, DisplayVersion, PSPath }
-    \$NewApps = \$CurrentApps | Where-Object { \$_.PSPath -notin \$InitialApps.PSPath }
+    $CurrentApps = @()
+    foreach ($Path in $RegPaths) {
+        $CurrentApps += Get-ItemProperty -Path $Path -ErrorAction SilentlyContinue | Select-Object DisplayName, DisplayVersion, PSPath
+    }
+    $NewApps = $CurrentApps | Where-Object { $_.PSPath -notin $InitialApps.PSPath }
 
-    if (\$NewApps) {
-        foreach (\$App in \$NewApps) {
-            \$AppName = if (\$App.DisplayName) { \$App.DisplayName } else { "(Không tên)" }
-            Write-WatchLog "PHÁT HIỆN ỨNG DỤNG MỚI: \$AppName (Phiên bản: \$(\$App.DisplayVersion))"
+    if ($NewApps) {
+        foreach ($App in $NewApps) {
+            $AppName = if ($App.DisplayName) { $App.DisplayName } else { "(Không tên)" }
+            Write-WatchLog "PHÁT HIỆN ỨNG DỤNG MỚI: $AppName (Phiên bản: $($App.DisplayVersion))"
         }
-        \$InitialApps = \$CurrentApps
+        $InitialApps = $CurrentApps
     }
 
     if ((Get-Date).Minute % 5 -eq 0 -and (Get-Date).Second -lt 15) {
-        \$mesaProcs = Get-MesaProcesses
-        if (\$mesaProcs.Count -gt 0) { Write-WatchLog "TRẠNG THÁI GPU ẢO: \$(\$mesaProcs.Count) tiến trình đang dùng Mesa3D: \$(\$mesaProcs.ProcessName -join ', ')" }
-        else { Write-WatchLog "TRẠNG THÁI GPU ẢO: Không có tiến trình nào đang tải DLL Mesa3D." }
+        $mesaProcs = Get-MesaProcesses
+        if ($mesaProcs.Count -gt 0) {
+            Write-WatchLog "TRẠNG THÁI GPU ẢO: $($mesaProcs.Count) tiến trình đang dùng Mesa3D: $($mesaProcs.ProcessName -join ', ')"
+        } else {
+            Write-WatchLog "TRẠNG THÁI GPU ẢO: Không có tiến trình nào đang tải DLL Mesa3D."
+        }
     }
 }
-"@
+'@
+
+# Thay thế placeholder bằng giá trị thực
+$WatcherScriptContent = $WatcherScriptTemplate.
+    Replace("%LOG_PATH%", $LogPath).
+    Replace("%MESA_PATH%", $MesaInstallPath).
+    Replace("%GPU_NAME%", $SafeGpuName)
 
 $WatcherScriptPath = Join-Path $MesaInstallPath "Start-VirtualGPUWatcher.ps1"
 $WatcherScriptContent | Out-File -FilePath $WatcherScriptPath -Encoding UTF8 -Force
