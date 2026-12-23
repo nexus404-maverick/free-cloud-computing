@@ -27,15 +27,6 @@ on:
         options:
           - ya
           - tidak
-      debloat:
-        description: 'Chế độ dọn dẹp dịch vụ chạy ngầm'
-        required: false
-        default: 'tidak'
-        type: choice
-        options:
-          - ringan
-          - full
-          - tidak
       runtimes:
         description: 'Runtime VC++/DirectX/.NET (tự động = đầy đủ nếu chọn SA-MP; nhanh = VC++ 2010–2022)'
         required: false
@@ -48,7 +39,7 @@ on:
       samp_antiban:
         description: 'Đặt lại GPCI/HWID trong SA-MP thành một định danh mới (chống bị cấm)'
         required: false
-        default: 'tidak'
+        default: 'ya'
         type: choice
         options:
           - ya
@@ -56,15 +47,7 @@ on:
       fps_boost:
         description: 'Tăng FPS: thiết lập gói năng lượng (power plan), RDP 60Hz, DWM, Chế độ trò chơi (Game Mode), ưu tiên CPU'
         required: false
-        default: 'tidak'
-        type: choice
-        options:
-          - ya
-          - tidak
-      mumu:
-        description: 'Cài đặt MuMu Player 12 (trình giả lập Android) + lối tắt trên màn hình nền'
-        required: false
-        default: 'tidak'
+        default: 'ya'
         type: choice
         options:
           - ya
@@ -85,14 +68,6 @@ on:
         options:
           - ya
           - tidak
-      grafis:
-        description: 'Tăng tốc OpenGL 4.6 và D3D12 (Mesa3D dành cho Minecraft & các trò chơi)'
-        required: false
-        default: 'software'
-        type: choice
-        options:
-          - software
-          - tidak
       runner:
         description: 'Trình chạy hệ điều hành & hình ảnh (Máy tính để bàn Windows / Linux / Linux Polos)'
         required: false
@@ -104,14 +79,6 @@ on:
         description: 'Bật tính năng chuyển hướng micrô và máy quay cho RDP'
         required: false
         default: 'ya'
-        type: choice
-        options:
-          - ya
-          - tidak
-      minecraft_java:
-        description: 'Pasang Minecraft Java + JDK 21/JRE 8 + OpenGL 4.6 D3D12'
-        required: false
-        default: 'tidak'
         type: choice
         options:
           - ya
@@ -149,17 +116,11 @@ jobs:
       RUNTIMES: ${{ inputs.runtimes || 'auto' }}
       SAMP_ANTIBAN: ${{ inputs.samp_antiban || 'tidak' }}
       FPS_BOOST: ${{ inputs.fps_boost || 'ya' }}
-      MUMU: ${{ inputs.mumu || 'tidak' }}
       WIN10: ${{ inputs.win10 || 'ya' }}
       XYDESK: ${{ inputs.xydesk || 'ya' }}
       EKSTRA: ${{ inputs.ekstra || 'ya' }}
-      GRAFIS: ${{ inputs.grafis || 'software' }}
       LINUX_MODE: ${{ inputs.linux_mode || 'desktop' }}
       MICROPHONE: ${{ inputs.microphone || 'ya' }}
-      ROBLOX: ${{ inputs.roblox || 'tidak' }}
-      MINECRAFT_JAVA: ${{ inputs.minecraft_java || 'tidak' }}
-      MINECRAFT_BEDROCK: ${{ inputs.minecraft_bedrock || 'tidak' }}
-      DISCORD: ${{ inputs.discord || 'tidak' }}
       PERPANJANG_OTOMATIS: ${{ inputs.perpanjang_otomatis || 'ya' }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -205,13 +166,6 @@ jobs:
         continue-on-error: true
         run: ./scripts/restore-state.ps1
 
-      - name: Optimasi storage runner
-        timeout-minutes: 15
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && ((inputs.storage_boost || 'ya') != 'tidak' || (inputs.debloat || 'ringan') != 'tidak') }}
-        shell: pwsh
-        continue-on-error: true
-        run: ./scripts/optimize-storage.ps1
-
       - name: Boost FPS (Power Plan + RDP 60Hz + DWM + Game Mode)
         timeout-minutes: 8
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.fps_boost || 'ya') != 'tidak' }}
@@ -237,30 +191,12 @@ jobs:
         continue-on-error: true
         run: ./scripts/setup-media.ps1
 
-      - name: Grafis OpenGL 4.6 D3D12 (Mesa3D untuk Minecraft & Game)
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.grafis || 'software') != 'tidak' }}
-        shell: pwsh
-        continue-on-error: true
-        run: ./scripts/setup-grafis.ps1
-
       - name: Reset Anti-Ban SAMP (GPCI / HWID baru)
         timeout-minutes: 10
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.samp_antiban || 'tidak') == 'ya' }}
         shell: pwsh
         continue-on-error: true
         run: ./scripts/setup-samp-antiban.ps1
-
-      # [DIHAPUS] Step "Pasang Suite Game & Studio (Minecraft, Roblox, ETS 2, Blender, MEmu, FiveM)"
-      #          (scripts/setup-games.ps1) dihilangkan dari workflow sesuai permintaan.
-      #          Input roblox / minecraft_java / minecraft_bedrock tetap dipertahankan
-      #          agar kontrak web-next/src/lib/workflow-contract.ts tidak berubah.
-
-      - name: MuMu Player 12 (Android Emulator)
-        timeout-minutes: 25
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.mumu || 'tidak') == 'ya' }}
-        shell: pwsh
-        continue-on-error: true
-        run: ./scripts/setup-mumu.ps1
 
       - name: Aplikasi ekstra (7-Zip, Chrome, Lightshot, Wallpaper)
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.ekstra || 'ya') != 'tidak' }}
