@@ -248,11 +248,173 @@ jobs:
         continue-on-error: true
         run: ./scripts/persist-state.ps1
 
-      - name: AMD Radeon(TM) Graphics
-        if: ${{ always() && !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+      - name: Install Mesa3D and register autostart watcher
         shell: pwsh
-        continue-on-error: true
-        run: ./scripts/gpu.ps1
+        env:
+          GPU_NAME: ${{ github.event.inputs.gpu_name || 'AMD Radeon(TM) Graphics' }}
+          MESA_VERSION: ${{ github.event.inputs.mesa_version || '23.1.9' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $VirtualGpuName = $env:GPU_NAME
+          $SafeGpuName    = ($VirtualGpuName -replace '[^\w\- ]','').Trim()
+          if (-not $SafeGpuName) { $SafeGpuName = 'MesaVirtualGPU' }
+
+          $MesaVersion   = $env:MESA_VERSION
+          $MesaUrl       = "https://github.com/pal1000/mesa-dist-win/releases/download/$MesaVersion/mesa3d-$MesaVersion-release-msvc.7z"
+          $ZipPath       = "$env:TEMP\mesa3d-$MesaVersion.7z"
+          $ExtractPath   = "$env:TEMP\Mesa3D"
+          $InstallPath   = 'C:\Mesa3D'
+          $LogPath       = 'C:\Mesa3D\virtual-gpu-monitor.log'
+          $WatcherExe    = Join-Path $InstallPath "$SafeGpuName Watcher.exe"
+          $WatcherScript = Join-Path $InstallPath 'Start-VirtualGPUWatcher.ps1'
+
+          New-Item -ItemType Directory -Path $InstallPath -Force | Out-Null
+
+          # --- 7-Zip ---
+          $7z = $null
+          foreach ($p in @("$env:ProgramFiles\7-Zip\7z.exe","${env:ProgramFiles(x86)}\7-Zip\7z.exe")) {
+            if (Test-Path $p) { $7z = $p; break }
+          }
+          if (-not $7z) {
+            $7z = Join-Path $env:TEMP '7zr.exe'
+            if (-not (Test-Path $7z)) {
+              Invoke-WebRequest 'https://www.7-zip.org/a/7zr.exe' -OutFile $7z -UseBasicParsing
+            }
+          }
+
+          # --- Tải + giải nén ---
+          Invoke-WebRequest $MesaUrl -OutFile $ZipPath -UseBasicParsing
+          if (Test-Path $ExtractPath) { Remove-Item $ExtractPath -Recurse -Force }
+          $p7 = Start-Process $7z -ArgumentList @('x',"`"$ZipPath`"","-o`"$ExtractPath`"",'-y') -Wait -PassThru -NoNewWindow
+          if ($p7.ExitCode -ne 0) { throw "7-Zip exit $($p7.ExitCode)" }
+
+          # --- System-wide deploy (option 1 = Core desktop OpenGL) ---
+          $deploy = Join-Path $ExtractPath 'systemwidedeploy.cmd'
+          Start-Process cmd.exe -ArgumentList "/c `"$deploy`" 1" -Wait -NoNewWindow | Out-Null
+
+          # --- Copy DLL ---
+          Copy-Item "$ExtractPath\x64\*" $InstallPath -Recurse -Force -EA SilentlyContinue
+          Copy-Item "$ExtractPath\x86\*" $InstallPath -Recurse -Force -EA SilentlyContinue
+
+          # --- Biến môi trường (Machine + Process hiện tại) ---
+          [Environment]::SetEnvironmentVariable('GALLIUM_DRIVER','llvmpipe','Machine')
+          [Environment]::SetEnvironmentVariable('MESA_GL_VERSION_OVERRIDE','4.5','Machine')
+          $env:GALLIUM_DRIVER = 'llvmpipe'
+          $env:MESA_GL_VERSION_OVERRIDE = '4.5'
+
+          # --- Watcher EXE (copy powershell.exe, đổi tên) ---
+          $srcExe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+          if (Test-Path $WatcherExe) { Remove-Item $WatcherExe -Force }
+          Copy-Item $srcExe $WatcherExe -Force
+
+          # --- Watcher script (here-string ĐƠN + placeholder, tránh lỗi escape \$) ---
+          $tpl = @'
+          $LogFile         = '__LOG__'
+          $MesaInstallPath = '__MESA__'
+          $VirtualGpuName  = '__GPU__'
+
+          function Write-WatchLog {
+              param([string]$Message)
+              $ts = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+              "$ts - [WATCHER] $Message" | Out-File -FilePath $LogFile -Append -Encoding UTF8
+          }
+
+          Write-WatchLog "Khởi động cho GPU ảo '$VirtualGpuName'."
+
+          function Get-MesaProcesses {
+              $r = @()
+              Get-Process | ForEach-Object {
+                  try {
+                      $m = $_.Modules | Where-Object {
+                          $_.FileName -like "*$MesaInstallPath*" -or $_.ModuleName -match 'opengl32|libgallium|mesadrv'
+                      }
+                      if ($m) { $r += [PSCustomObject]@{ ProcessName = $_.ProcessName; Id = $_.Id } }
+                  } catch { }
+              }
+              return $r
+          }
+
+          $RegPaths = @(
+              'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+              'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          )
+          $Init = @()
+          foreach ($rp in $RegPaths) {
+              $Init += Get-ItemProperty $rp -EA SilentlyContinue | Select-Object DisplayName, DisplayVersion, PSPath
+          }
+          $InitPaths = if ($Init.Count -gt 0) { @($Init.PSPath) } else { @() }
+          Write-WatchLog "Ghi nhận $($Init.Count) ứng dụng ban đầu."
+
+          while ($true) {
+              Start-Sleep -Seconds 15
+
+              $Cur = @()
+              foreach ($rp in $RegPaths) {
+                  $Cur += Get-ItemProperty $rp -EA SilentlyContinue | Select-Object DisplayName, DisplayVersion, PSPath
+              }
+              $New = $Cur | Where-Object { $_.PSPath -notin $InitPaths }
+              if ($New) {
+                  foreach ($a in $New) {
+                      $n = if ($a.DisplayName) { $a.DisplayName } else { '(Không tên)' }
+                      Write-WatchLog "PHÁT HIỆN ỨNG DỤNG MỚI: $n (v$($a.DisplayVersion))"
+                  }
+                  $InitPaths = @($Cur.PSPath)
+              }
+
+              if ((Get-Date).Minute % 5 -eq 0 -and (Get-Date).Second -lt 15) {
+                  $mp = Get-MesaProcesses
+                  if ($mp.Count -gt 0) {
+                      Write-WatchLog "TRẠNG THÁI: $($mp.Count) tiến trình dùng Mesa3D: $($mp.ProcessName -join ', ')"
+                  } else {
+                      Write-WatchLog 'TRẠNG THÁI: Không có tiến trình nào tải DLL Mesa3D.'
+                  }
+              }
+          }
+          '@
+          $script = $tpl.Replace('__LOG__',$LogPath).Replace('__MESA__',$InstallPath).Replace('__GPU__',$SafeGpuName)
+          $script | Out-File $WatcherScript -Encoding UTF8 -Force
+
+          # --- Scheduled Task: tự chọn chế độ theo user hiện tại ---
+          $runningUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+          $isSystem    = $runningUser -match 'SYSTEM|LOCAL SERVICE|NETWORK SERVICE'
+
+          $TaskName  = "$SafeGpuName Watcher"
+          $Action    = New-ScheduledTaskAction -Execute $WatcherExe `
+                       -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$WatcherScript`""
+          $Settings  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries `
+                       -DontStopIfGoingOnBatteries -StartWhenAvailable `
+                       -ExecutionTimeLimit ([TimeSpan]::Zero) `
+                       -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
+                       -MultipleInstances IgnoreNew
+
+          if ($isSystem) {
+              Write-Host "Runner chạy dưới '$runningUser' -> dùng chế độ SYSTEM (AtStartup)."
+              $Trigger   = New-ScheduledTaskTrigger -AtStartup
+              $Principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+          } else {
+              Write-Host "Runner chạy dưới '$runningUser' -> dùng chế độ Interactive (AtLogOn)."
+              $Trigger   = New-ScheduledTaskTrigger -AtLogOn -User $runningUser
+              $Principal = New-ScheduledTaskPrincipal -UserId $runningUser -LogonType Interactive -RunLevel Highest
+          }
+
+          Register-ScheduledTask -TaskName $TaskName -Action $Action -Trigger $Trigger `
+              -Principal $Principal -Settings $Settings -Force | Out-Null
+
+          # --- Chạy ngay, không cần chờ logoff/reboot ---
+          Start-ScheduledTask -TaskName $TaskName
+          Start-Sleep -Seconds 3
+
+          $proc = Get-Process | Where-Object { $_.ProcessName -like '*Watcher*' } |
+                  Select-Object ProcessName, Id, @{N='Path';E={$_.Path}}
+          if ($proc) {
+              Write-Host '[OK] Watcher đang chạy:'
+              $proc | Format-Table -AutoSize
+          } else {
+              Write-Warning 'Watcher chưa lên — kiểm tra Task Scheduler.'
+          }
+
+          Write-Host "[OK] Đã đăng ký task '$TaskName'. Watcher sẽ chạy mãi tới khi tắt máy."
 
       - name: Upload simpanan sesi
         if: ${{ always() && !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
