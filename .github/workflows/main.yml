@@ -136,12 +136,7 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: ./scripts/cleanup-actions.ps1
-
-      - name: Setup dasar RDP (user + port 3389)
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
-        shell: pwsh
-        run: ./scripts/setup-rdp.ps1
-
+        
       - name: Cache installer runtime
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
         uses: actions/cache@v4
@@ -202,7 +197,7 @@ jobs:
         timeout-minutes: 10
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.samp_antiban || 'tidak') == 'ya' }}
         shell: pwsh
-        continue-on-error: true
+        continue-on-error: false
         run: ./scripts/github.ps1
 
       - name: Aplikasi ekstra (7-Zip, Chrome, Lightshot, Wallpaper)
