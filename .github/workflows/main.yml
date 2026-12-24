@@ -223,6 +223,13 @@ jobs:
         continue-on-error: true
         run: ./scripts/setup-tools-hub.ps1
 
+      - name: Ẩn icon Desktop
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer" /v NoDesktop /t REG_DWORD /d 1 /f
+          Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+
       - name: Chuyển user
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
         shell: pwsh
