@@ -16,12 +16,6 @@
     "directx9": "ok",
     "net35": "sudah ada"
   },
-  "persist": {
-    "source": "xyrdp-state.7z.enc",
-    "files": 8,
-    "restored": true,
-    "profile": "C:\\Users\\xyadmin"
-  },
   "fps_boost": {
     "status": "ok",
     "applied": [
@@ -36,9 +30,9 @@
     ],
     "skipped": [],
     "applied_count": 8,
-    "elapsed_sec": 1.5,
+    "elapsed_sec": 3.5,
     "note": "Tweak rendering RDP & scheduler OS. Tidak menaikkan FPS game 3D tanpa GPU fisik; Mesa3D/WARP tetap dipakai.",
-    "updated_at": "2026-12-24T13:41:24.4399091Z"
+    "updated_at": "2026-12-24T15:14:55.5457807Z"
   },
   "win10": {
     "look": "ok",
@@ -49,15 +43,15 @@
     "note": "Tampilan Windows 10 (UI Windows Server 2022 = kernel/UI Windows 10 21H2)"
   },
   "media": {
-    "wallpaper": "xyverse_configured_for_user_logon",
     "audio_output": "rdp_playback_enabled",
-    "microphone": "rdp_capture_enabled",
-    "verification": "Login ulang, aktifkan mic di XyDesk dan izinkan Android. Uji Windows Settings > Sound > Input; kebijakan aktif bukan bukti capture end-to-end."
+    "verification": "Login ulang, aktifkan mic di XyDesk dan izinkan Android. Uji Windows Settings > Sound > Input; kebijakan aktif bukan bukti capture end-to-end.",
+    "wallpaper": "xyverse_configured_for_user_logon",
+    "microphone": "rdp_capture_enabled"
   },
   "samp_antiban": {
     "status": "ok",
-    "machine_guid_prefix": "b9918ae3",
-    "player_name": "XyPlayer_1451",
+    "machine_guid_prefix": "4571e4a9",
+    "player_name": "XyPlayer_3096",
     "steps": [
       "MachineGuid / ProductId / HwProfileGuid baru",
       "PlayerName SAMP & path gta_sa.exe untuk semua profil",
@@ -65,7 +59,7 @@
     ],
     "errors": [],
     "note": "GPCI/HWID direset. Tidak menjamin bebas ban bila IP datacenter tetap terdeteksi server; WARP split-tunnel bisa dipilih manual di Control Center.",
-    "updated_at": "2026-12-24T13:41:45.8542894Z"
+    "updated_at": "2026-12-24T15:15:20.1102504Z"
   },
   "extras": {
     "lightshot": "skip",
@@ -73,11 +67,11 @@
     "wallpaper_file": "wallpaper.jpg",
     "vscode": "skip",
     "notepadpp": "skip",
-    "admin": false
+    "admin": true
   },
   "tools_hub": {
-    "auto_start": true,
+    "installed": true,
     "exe": "C:\\XyRDP\\tools\\XyDeskDashboard.exe",
-    "installed": true
+    "auto_start": true
   }
 }
