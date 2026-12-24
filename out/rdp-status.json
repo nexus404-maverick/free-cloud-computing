@@ -1,25 +1,25 @@
 {
   "active": true,
-  "hostname": "rdpfree-68",
+  "hostname": "rdpfree-69",
   "os": "Microsoft Windows Server 2022 Datacenter",
   "os_build": "10.0.20348",
   "os_style": "Native Windows",
   "hardware": {
-    "cpu_threads": 4,
     "ram_gb": 16.0,
-    "disk_free_gb": 75.3
+    "disk_free_gb": 78.2,
+    "cpu_threads": 4
   },
   "rdp_port": 3389,
   "rdp_user": "xyadmin",
   "rdp_listen": ":::3389 (svchost) | 0.0.0.0:3389 (svchost) + handshake ok via 127.0.0.1",
   "rdp_denyts": true,
-  "started_at": "2026-12-23T12:14:42Z",
-  "expires_at": "2026-12-23T17:56:42Z",
+  "started_at": "2026-12-24T02:31:08Z",
+  "expires_at": "2026-12-24T08:13:08Z",
   "duration_menit": 342,
-  "run_id": "51329356352",
+  "run_id": "51492002211",
   "run_attempt": "1",
-  "run_number": "68",
-  "run_url": "https://github.com/nexus404-maverick/free-cloud-computing/actions/runs/51329356352",
+  "run_number": "69",
+  "run_url": "https://github.com/nexus404-maverick/free-cloud-computing/actions/runs/51492002211",
   "mode": "bersih+win10",
   "akses": {
     "tailscale": {
@@ -44,6 +44,12 @@
     "directx9": "ok",
     "net35": "sudah ada"
   },
+  "persist": {
+    "files": 8,
+    "restored": true,
+    "source": "xyrdp-state.7z.enc",
+    "profile": "C:\\Users\\xyadmin"
+  },
   "fps_boost": {
     "status": "ok",
     "applied": [
@@ -58,9 +64,9 @@
     ],
     "skipped": [],
     "applied_count": 8,
-    "elapsed_sec": 1.4,
+    "elapsed_sec": 1.6,
     "note": "Tweak rendering RDP & scheduler OS. Tidak menaikkan FPS game 3D tanpa GPU fisik; Mesa3D/WARP tetap dipakai.",
-    "updated_at": "2026-12-23T12:15:13.1786779Z"
+    "updated_at": "2026-12-24T02:31:44.2188819Z"
   },
   "win10": {
     "look": "ok",
@@ -71,15 +77,15 @@
     "note": "Tampilan Windows 10 (UI Windows Server 2022 = kernel/UI Windows 10 21H2)"
   },
   "media": {
-    "microphone": "rdp_capture_enabled",
+    "audio_output": "rdp_playback_enabled",
     "wallpaper": "xyverse_configured_for_user_logon",
     "verification": "Login ulang, aktifkan mic di XyDesk dan izinkan Android. Uji Windows Settings > Sound > Input; kebijakan aktif bukan bukti capture end-to-end.",
-    "audio_output": "rdp_playback_enabled"
+    "microphone": "rdp_capture_enabled"
   },
   "samp_antiban": {
     "status": "ok",
-    "machine_guid_prefix": "73b5581d",
-    "player_name": "XyPlayer_3477",
+    "machine_guid_prefix": "03f67764",
+    "player_name": "XyPlayer_2718",
     "steps": [
       "MachineGuid / ProductId / HwProfileGuid baru",
       "PlayerName SAMP & path gta_sa.exe untuk semua profil",
@@ -87,7 +93,7 @@
     ],
     "errors": [],
     "note": "GPCI/HWID direset. Tidak menjamin bebas ban bila IP datacenter tetap terdeteksi server; WARP split-tunnel bisa dipilih manual di Control Center.",
-    "updated_at": "2026-12-23T12:15:44.6694272Z"
+    "updated_at": "2026-12-24T02:32:00.8112816Z"
   },
   "extras": {
     "lightshot": "skip",
@@ -99,7 +105,7 @@
   },
   "tools_hub": {
     "exe": "C:\\XyRDP\\tools\\XyDeskDashboard.exe",
-    "installed": true,
-    "auto_start": true
+    "auto_start": true,
+    "installed": true
   }
 }
