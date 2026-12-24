@@ -1,32 +1,4 @@
 {
-  "active": true,
-  "hostname": "rdpfree-69",
-  "os": "Microsoft Windows Server 2022 Datacenter",
-  "os_build": "10.0.20348",
-  "os_style": "Native Windows",
-  "hardware": {
-    "ram_gb": 16.0,
-    "disk_free_gb": 78.2,
-    "cpu_threads": 4
-  },
-  "rdp_port": 3389,
-  "rdp_user": "xyadmin",
-  "rdp_listen": ":::3389 (svchost) | 0.0.0.0:3389 (svchost) + handshake ok via 127.0.0.1",
-  "rdp_denyts": true,
-  "started_at": "2026-12-24T02:31:08Z",
-  "expires_at": "2026-12-24T08:13:08Z",
-  "duration_menit": 342,
-  "run_id": "51492002211",
-  "run_attempt": "1",
-  "run_number": "69",
-  "run_url": "https://github.com/nexus404-maverick/free-cloud-computing/actions/runs/51492002211",
-  "mode": "bersih+win10",
-  "akses": {
-    "tailscale": {
-      "status": "pending"
-    },
-    "mode": "tailscale"
-  },
   "runtimes": {
     "mode": "penuh",
     "vc2022x64": "sudah ada",
@@ -45,9 +17,9 @@
     "net35": "sudah ada"
   },
   "persist": {
+    "source": "xyrdp-state.7z.enc",
     "files": 8,
     "restored": true,
-    "source": "xyrdp-state.7z.enc",
     "profile": "C:\\Users\\xyadmin"
   },
   "fps_boost": {
@@ -64,9 +36,9 @@
     ],
     "skipped": [],
     "applied_count": 8,
-    "elapsed_sec": 1.6,
+    "elapsed_sec": 2.2,
     "note": "Tweak rendering RDP & scheduler OS. Tidak menaikkan FPS game 3D tanpa GPU fisik; Mesa3D/WARP tetap dipakai.",
-    "updated_at": "2026-12-24T02:31:44.2188819Z"
+    "updated_at": "2026-12-24T02:37:42.1775012Z"
   },
   "win10": {
     "look": "ok",
@@ -78,14 +50,14 @@
   },
   "media": {
     "audio_output": "rdp_playback_enabled",
-    "wallpaper": "xyverse_configured_for_user_logon",
     "verification": "Login ulang, aktifkan mic di XyDesk dan izinkan Android. Uji Windows Settings > Sound > Input; kebijakan aktif bukan bukti capture end-to-end.",
-    "microphone": "rdp_capture_enabled"
+    "microphone": "rdp_capture_enabled",
+    "wallpaper": "xyverse_configured_for_user_logon"
   },
   "samp_antiban": {
     "status": "ok",
-    "machine_guid_prefix": "03f67764",
-    "player_name": "XyPlayer_2718",
+    "machine_guid_prefix": "f968c54f",
+    "player_name": "XyPlayer_4737",
     "steps": [
       "MachineGuid / ProductId / HwProfileGuid baru",
       "PlayerName SAMP & path gta_sa.exe untuk semua profil",
@@ -93,7 +65,7 @@
     ],
     "errors": [],
     "note": "GPCI/HWID direset. Tidak menjamin bebas ban bila IP datacenter tetap terdeteksi server; WARP split-tunnel bisa dipilih manual di Control Center.",
-    "updated_at": "2026-12-24T02:32:00.8112816Z"
+    "updated_at": "2026-12-24T02:38:02.7080049Z"
   },
   "extras": {
     "lightshot": "skip",
@@ -101,11 +73,11 @@
     "wallpaper_file": "wallpaper.jpg",
     "vscode": "skip",
     "notepadpp": "skip",
-    "admin": true
+    "admin": false
   },
   "tools_hub": {
-    "exe": "C:\\XyRDP\\tools\\XyDeskDashboard.exe",
     "auto_start": true,
-    "installed": true
+    "installed": true,
+    "exe": "C:\\XyRDP\\tools\\XyDeskDashboard.exe"
   }
 }
