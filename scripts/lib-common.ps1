@@ -241,6 +241,29 @@ function Set-RegBoth([string]$SubKey, [string]$Name, $Value, [string]$Type = 'DW
   Open-DefaultHive | Out-Null
   if ($script:HiveLoaded) { Set-Reg ($script:DefReg + '\' + $SubKey) $Name $Value $Type | Out-Null }
   Set-Reg ('Registry::HKEY_CURRENT_USER\' + $SubKey) $Name $Value $Type | Out-Null
+  Set-RegUser $SubKey $Name $Value $Type
+}
+
+# Ghi vào registry của user đích (RDP_USER) nếu profile đã tồn tại
+function Set-RegUser([string]$SubKey, [string]$Name, $Value, [string]$Type = 'DWord') {
+  if (-not $env:RDP_USER) { return }
+  $acct = Get-LocalUser -Name $env:RDP_USER -ErrorAction SilentlyContinue
+  if (-not $acct) { return }
+  $sid = $acct.SID.Value
+  $root = "Registry::HKEY_USERS\$sid"
+  $loadedHere = $false
+  if (-not (Test-Path $root)) {
+    $prof = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid" -ErrorAction SilentlyContinue).ProfileImagePath
+    if (-not $prof -or -not (Test-Path "$prof\NTUSER.DAT")) { return }
+    & reg load "HKU\$sid" "$prof\NTUSER.DAT" 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Log "không load được hive của $env:RDP_USER"; return }
+    $loadedHere = $true
+  }
+  Set-Reg "$root\$SubKey" $Name $Value $Type | Out-Null
+  if ($loadedHere) {
+    [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+    & reg unload "HKU\$sid" 2>&1 | Out-Null
+  }
 }
 
 # ---------- util gambar ----------

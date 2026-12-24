@@ -17,7 +17,7 @@ on:
       rdp_user:
         description: 'Tên người dùng RDP (3–20 ký tự)'
         required: false
-        default: 'xyadmin'
+        default: 'AMD'
         type: string
       storage_boost:
         description: 'Xóa bộ nhớ đệm công cụ (toolcache) để giải phóng dung lượng ổ đĩa'
@@ -108,7 +108,7 @@ jobs:
     env:
       DUR: ${{ inputs.durasi_menit || '360' }}
       HOSTNAME: ${{ inputs.hostname || 'rdpfree' }}
-      RDP_USER: ${{ inputs.rdp_user || 'xyadmin' }}
+      RDP_USER: ${{ inputs.rdp_user || 'AMD' }}
       RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
       STORAGE_BOOST: ${{ inputs.storage_boost || 'ya' }}
       DEBLOAT: ${{ inputs.debloat || 'ringan' }}
@@ -131,11 +131,16 @@ jobs:
       # ======================================================================
       # JALUR WINDOWS DESKTOP RDP (Windows Server 2022 / 2025 / Latest)
       # ======================================================================
-      - name: Chuyển user
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+      - name: Tạo user
         shell: pwsh
-        continue-on-error: true
-        run: ./scripts/user.ps1
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:RDP_PASSWORD)) { throw 'Thiếu GitHub Secret RDP_PASSWORD.' }
+          if (-not (Get-LocalUser $env:RDP_USER -ErrorAction SilentlyContinue)) {
+            $p = ConvertTo-SecureString $env:RDP_PASSWORD -AsPlainText -Force
+            New-LocalUser $env:RDP_USER -Password $p -PasswordNeverExpires | Out-Null
+          }
+          Add-LocalGroupMember Administrators $env:RDP_USER -ErrorAction SilentlyContinue
 
       - name: Bersihkan run lama
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
@@ -217,6 +222,12 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: ./scripts/setup-tools-hub.ps1
+
+      - name: Chuyển user
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/user.ps1
 
       - name: Publish status siap pakai (setelah seluruh aplikasi & game siap)
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
