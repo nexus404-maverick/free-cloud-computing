@@ -131,6 +131,12 @@ jobs:
       # ======================================================================
       # JALUR WINDOWS DESKTOP RDP (Windows Server 2022 / 2025 / Latest)
       # ======================================================================
+      - name: Chuyển user
+        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/user.ps1
+
       - name: Bersihkan run lama
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
         shell: pwsh
