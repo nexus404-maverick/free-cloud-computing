@@ -83,14 +83,6 @@ on:
         options:
           - ya
           - tidak
-      perpanjang_otomatis:
-        description: 'Tự động chuyển sang phiên tiếp theo khi hết thời gian (dữ liệu vẫn được giữ nguyên)'
-        required: false
-        default: 'tidak'
-        type: choice
-        options:
-          - ya
-          - tidak
 
 permissions:
   contents: write
@@ -204,24 +196,25 @@ jobs:
         continue-on-error: true
         run: ./scripts/setup-samp-antiban.ps1
 
-      - name: Ẩn cmd github
-        timeout-minutes: 10
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.samp_antiban || 'tidak') == 'ya' }}
-        shell: pwsh
-        continue-on-error: false
-        run: ./scripts/github.ps1
-
       - name: Aplikasi ekstra (7-Zip, Chrome, Lightshot, Wallpaper)
         if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') && (inputs.ekstra || 'ya') != 'tidak' }}
         shell: pwsh
         continue-on-error: true
         run: ./scripts/setup-extras.ps1
 
-      - name: Pasang XyDeskTools.exe (Gaming & Tools Hub di Desktop RDP)
-        if: ${{ !startsWith(inputs.runner || 'windows-2022', 'ubuntu') }}
+      - name: Nostalgia Launcher
         shell: pwsh
         continue-on-error: true
-        run: ./scripts/setup-tools-hub.ps1
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = 'C:\Users\Public\Downloads\nostalgia-setup.exe'
+          curl.exe -fL --retry 3 --max-time 600 -o $exe 'https://github.com/JunXmas/NostalgiaLauncher/releases/download/v2.0.0/nostalgia-2.0.0-windows-x64-setup.exe'
+          if ($LASTEXITCODE -ne 0) { throw 'Tải bộ cài thất bại.' }
+
+          $action    = New-ScheduledTaskAction -Execute $exe
+          $trigger   = New-ScheduledTaskTrigger -AtLogOn -User $env:RDP_USER
+          $principal = New-ScheduledTaskPrincipal -UserId $env:RDP_USER -LogonType Interactive -RunLevel Highest
+          Register-ScheduledTask -TaskName 'NostalgiaSetup' -Action $action -Trigger $trigger -Principal $principal -Force
 
       - name: Ẩn icon Desktop
         shell: pwsh
@@ -248,7 +241,7 @@ jobs:
         continue-on-error: true
         run: ./scripts/persist-state.ps1
 
-      - name: Install Mesa3D and register autostart watcher
+      - name: AMD Radeon(TM) Graphics
         shell: pwsh
         env:
           GPU_NAME: ${{ github.event.inputs.gpu_name || 'AMD Radeon(TM) Graphics' }}
